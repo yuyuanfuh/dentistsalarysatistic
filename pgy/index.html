@@ -288,6 +288,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   <nav id="tabs" class="sticky top-[57px] z-20 -mx-4 px-4 py-2 bg-gradient-to-b from-blue-50 via-blue-50/95 to-transparent flex gap-2 overflow-x-auto">
     <button data-tab="grid" class="tab shrink-0 px-4 py-2 rounded-full text-sm font-medium border">📅 班表</button>
     <button data-tab="timeline" class="tab shrink-0 px-4 py-2 rounded-full text-sm font-medium border">🗂️ 逐週明細</button>
+    <button data-tab="stats" class="tab shrink-0 px-4 py-2 rounded-full text-sm font-medium border">📊 診次統計</button>
     <button data-tab="holiday" class="tab shrink-0 px-4 py-2 rounded-full text-sm font-medium border">🎌 國定假日</button>
   </nav>
 
@@ -319,6 +320,18 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   <section data-panel="timeline" class="panel hidden rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
     <div id="timeline"></div>
+  </section>
+
+  <section data-panel="stats" class="panel hidden rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+    <div class="flex items-center gap-2 mb-3">
+      <h2 class="font-bold text-blue-950">📊 診次統計</h2>
+      <div class="ml-auto flex items-center gap-1">
+        <button id="statPrev" class="w-9 h-9 rounded-lg border border-slate-200">‹</button>
+        <input id="statMonth" type="month" class="h-9 rounded-lg border border-slate-300 px-2 text-sm bg-white">
+        <button id="statNext" class="w-9 h-9 rounded-lg border border-slate-200">›</button>
+      </div>
+    </div>
+    <div id="statBody"></div>
   </section>
 
   <section data-panel="holiday" class="panel hidden rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
@@ -670,12 +683,14 @@ function renderCards(a, alt) {
       ${cur ? `<p class="mt-1 flex items-baseline gap-1.5"><span class="text-3xl font-extrabold tabnum text-blue-950">${cur.actual}</span><span class="text-sm text-slate-500">/ 低標 ${cur.min} 診</span><span class="ml-auto text-xs text-slate-400 tabnum">${range(cur)}</span></p>
         <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${cur.net >= 0 ? 'bg-emerald-500' : 'bg-red-500'}" style="width:${pct}%"></div></div>
         <div class="mt-3 grid grid-cols-6 gap-1 justify-items-center">${dayDots}</div>` : '<p class="mt-2 text-slate-400">今天是週日，好好休息 🙂</p>'}
+      ${(() => { const m = monthStats(E.mKeyOf(TODAY)); return `<button id="cardStats" class="mt-3 w-full flex items-center justify-between rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900"><span>${E.mShort(m.key)}已上 <b class="tabnum">${m.done}</b> 診</span><span class="text-blue-700">全月 <b class="tabnum">${m.total}</b> 診 ›</span></button>`; })()}
       <div class="mt-3 flex flex-wrap gap-1.5 text-[11px]">
         <button id="cardHoli" class="rounded-full px-2 py-0.5 ${hm ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-600'}">🎌 ${hm ? '已列入' : '未列入'}國定假日 · 若${hm ? '不列入' : '列入'}可用 +${alt.available}</button>
         ${a.expired ? `<span class="rounded-full px-2 py-0.5 bg-slate-100 text-slate-500">已過期 ${a.expired} 診</span>` : ''}
       </div>
     </div>`;
   $('cardHoli').onclick = () => setTab('holiday');
+  $('cardStats').onclick = () => { $('statMonth').value = E.mKeyOf(TODAY); setTab('stats'); renderStats(); $('tabs').scrollIntoView({ behavior: 'smooth' }); };
 }
 
 // ---------- 班表網格 ----------
@@ -723,6 +738,69 @@ function renderGrid() {
   $('grid').innerHTML = html;
   $('btnUndo').classList.toggle('hidden', !undoSnap);
 }
+
+// ---------- 診次統計 ----------
+// 以「日期落在該月」計算（跨月週會拆開算）；已列入計算的月份看實際班表，未來月份照固定班表推估
+function monthStats(key) {
+  const [y, m] = key.split('-').map(Number), last = new Date(y, m, 0).getDate();
+  let total = 0, done = 0, days = 0, proj = false;
+  for (let d = 1; d <= last; d++) {
+    const ds = `${key}-${E.pad(d)}`;
+    if (E.parse(ds).getDay() === 0) continue;
+    const n = plannedDay(ds).filter(Boolean).length;
+    if (!isManagedDay(ds) && !state.schedule[ds]) proj = proj || n > 0;
+    total += n; if (n) days++;
+    if (ds <= TODAY_S) done += n;
+  }
+  return { key, total, done, days, proj };
+}
+let statOpenWeek = null;
+function renderStats() {
+  const el = $('statMonth');
+  if (!/^\d{4}-\d{2}$/.test(el.value)) el.value = E.mKeyOf(TODAY);
+  const key = el.value, ms = monthStats(key), managed = state.months.includes(key);
+  const o = opt();
+  const weeks = E.weekMondaysOfMonth(key).map(mon => {
+    const days = [...Array(6)].map((_, i) => E.ymd(E.addDays(mon, i)));
+    const per = days.map(ds => ({ ds, v: plannedDay(ds), inM: ds.startsWith(key) }));
+    const wk = per.reduce((t, x) => t + x.v.filter(Boolean).length, 0);
+    const inMonth = per.filter(x => x.inM).reduce((t, x) => t + x.v.filter(Boolean).length, 0);
+    const w = E.makeWeek(state.schedule, mon, o);
+    const min = w.min;
+    return { id: days[0], days, per, wk, inMonth, cross: w.cross, month: w.month, net: wk - min, min };
+  });
+  const isPast = key < E.mKeyOf(TODAY), isFuture = key > E.mKeyOf(TODAY);
+  $('statBody').innerHTML = `
+    <div class="grid grid-cols-3 gap-2">
+      <div class="rounded-2xl bg-blue-600 text-white p-3"><p class="text-xs opacity-90">${E.mShort(key)}全月</p><p class="text-3xl font-extrabold tabnum">${ms.total}<span class="text-sm font-normal"> 診</span></p></div>
+      <div class="rounded-2xl bg-blue-50 p-3"><p class="text-xs text-blue-800">已上（至今天）</p><p class="text-3xl font-extrabold tabnum text-blue-900">${isFuture ? 0 : ms.done}<span class="text-sm font-normal"> 診</span></p></div>
+      <div class="rounded-2xl bg-slate-50 p-3"><p class="text-xs text-slate-600">尚未上</p><p class="text-3xl font-extrabold tabnum text-slate-700">${isFuture ? ms.total : ms.total - ms.done}<span class="text-sm font-normal"> 診</span></p></div>
+    </div>
+    <p class="mt-2 text-xs text-slate-500">有排診 ${ms.days} 天${managed ? '' : ms.proj ? ' · <span class="text-sky-700">這個月還沒建立班表，以下照固定班表推估</span>' : ''}。月合計只算日期在${E.mShort(key)}的診次（跨月週會拆開算）。</p>
+    <div class="mt-3 space-y-2">${weeks.map(w => {
+      const open = statOpenWeek === w.id;
+      return `<div class="rounded-xl border ${w.cross ? 'border-violet-200' : 'border-slate-200'}">
+        <button data-sw="${w.id}" class="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-left">
+          <span class="font-semibold tabnum whitespace-nowrap">${E.md(w.days[0])}–${E.md(w.days[5])}</span>
+          ${w.cross ? `<span class="text-[11px] rounded-full bg-violet-100 text-violet-700 px-1.5 whitespace-nowrap">跨月</span>` : ''}
+          <span class="ml-auto tabnum whitespace-nowrap">${w.cross ? `<span class="text-slate-500 text-xs">本月${w.inMonth}／</span>` : ''}整週 <b>${w.wk}</b></span>
+          <b class="tabnum w-9 text-right ${netCls(w.net)}">${signed(w.net)}</b>
+          <span class="text-slate-400">${open ? '▴' : '▾'}</span>
+        </button>
+        ${open ? `<div class="grid grid-cols-6 gap-1 px-2 pb-2 text-center">${w.per.map(x => {
+          const d = E.parse(x.ds), n = x.v.filter(Boolean).length, hn = holiName(x.ds);
+          return `<div class="rounded-lg ${x.inM ? 'bg-slate-50' : 'bg-white opacity-50'} py-1.5">
+            <p class="text-[11px] ${hn ? 'text-red-500' : 'text-slate-500'}">${E.md(d)} ${WD[d.getDay()]}</p>
+            <p class="text-lg font-bold tabnum ${n ? 'text-blue-700' : 'text-slate-300'}">${n}</p>
+            <p class="text-[10px] text-slate-500 h-3">${n ? slotStr(x.v) : (state.leaves[x.ds] ? '假' : '')}</p></div>`;
+        }).join('')}</div>` : ''}
+      </div>`;
+    }).join('')}</div>`;
+}
+$('statBody').addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if (!b) return; statOpenWeek = statOpenWeek === b.dataset.sw ? null : b.dataset.sw; renderStats(); });
+$('statMonth').addEventListener('input', () => { statOpenWeek = null; renderStats(); });
+$('statPrev').onclick = () => { $('statMonth').value = E.mKey(E.mIdx($('statMonth').value || E.mKeyOf(TODAY)) - 1); statOpenWeek = null; renderStats(); };
+$('statNext').onclick = () => { $('statMonth').value = E.mKey(E.mIdx($('statMonth').value || E.mKeyOf(TODAY)) + 1); statOpenWeek = null; renderStats(); };
 
 // ---------- 固定班表編輯 ----------
 let patSel = null, patAdding = false;
@@ -906,7 +984,7 @@ function renderTimeline(a) {
 function render() {
   const a = E.analyze(state.schedule, state.months, opt(), TODAY);
   const alt = E.analyze(state.schedule, state.months, optFor(!state.settings.holidayMode), TODAY);
-  renderCards(a, alt); renderGrid(); renderPatterns(); renderHolidays(); renderSim(); renderTimeline(a);
+  renderCards(a, alt); renderStats(); renderGrid(); renderPatterns(); renderHolidays(); renderSim(); renderTimeline(a);
 }
 
 // ---------- 事件：網格 ----------
