@@ -637,6 +637,18 @@ function renderCards(a, alt) {
       <span class="w-7 h-7 rounded-lg grid place-items-center text-xs font-bold tabnum ${hol ? 'bg-red-50 text-red-500' : n ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-300'} ${today ? 'ring-2 ring-blue-300' : ''}">${hol && !n ? '休' : n || '·'}</span></div>`;
   }).join('') : '';
 
+  // 次月可用盈餘：只算次月前後各 window 個月（例：12 月 → 11、12、1 月），未建立的月份照固定班表推估
+  const nx = (() => {
+    const key = E.mKey(TI + 1), W = state.settings.window;
+    const r = E.simulate(state.schedule, state.months, opt(), key, 0, true, templateFor, []);
+    const rows = [];
+    for (let i = TI + 1 - W; i <= TI + 1 + W; i++) {
+      const k = E.mKey(i);
+      const n = r.sources.filter(x => x.week.month === k).reduce((t, x) => t + x.remaining, 0);
+      rows.push({ k, n, tag: state.months.includes(k) ? '已排班' : '固定班表推估' });
+    }
+    return { key, rows, total: rows.reduce((t, x) => t + x.n, 0), max: r.max };
+  })();
   $('cards').innerHTML = `
     <div class="rounded-3xl p-4 shadow-sm border ${open ? 'bg-gradient-to-br from-red-500 to-rose-600 border-red-500 text-white' : 'bg-gradient-to-br from-emerald-500 to-teal-600 border-emerald-500 text-white'}">
       <p class="text-[13px] opacity-90">目前累計缺診</p>
@@ -645,9 +657,10 @@ function renderCards(a, alt) {
       <p class="mt-2 text-[11px] opacity-80">缺口 ${a.totalDeficit} 診 · 已配對補平 ${a.totalDeficit - open} 診</p>
     </div>
     <div class="rounded-3xl p-4 shadow-sm bg-gradient-to-br from-blue-600 to-indigo-700 text-white">
-      <p class="text-[13px] opacity-90">可用盈餘（可請假）</p>
-      <p class="mt-1 flex items-baseline gap-1"><span class="text-5xl font-extrabold tabnum leading-none">+${a.available}</span><span class="text-base">診</span></p>
-      <ul class="mt-2 space-y-0.5 text-[11px] leading-snug">${gl.length ? gl.map(g => `<li class="flex justify-between gap-1"><span class="truncate">${g.label.replace(/（歸.*?）/, '').replace('盈餘', '')} <b>+${g.n}</b></span><span class="opacity-80 shrink-0">至${shortExp(g.expiry)}</span></li>`).join('') : '<li class="opacity-70">目前沒有可用盈餘</li>'}</ul>
+      <p class="text-[13px] opacity-90">${E.mShort(nx.key)}可用盈餘</p>
+      <p class="mt-1 flex items-baseline gap-1"><span class="text-5xl font-extrabold tabnum leading-none">+${nx.total}</span><span class="text-base">診</span></p>
+      <ul class="mt-2 space-y-0.5 text-[11px] leading-snug">${nx.rows.map(g => `<li class="flex justify-between gap-1"><span>${E.mShort(g.k)} <b>+${g.n}</b></span><span class="opacity-80 shrink-0">${g.tag}</span></li>`).join('')}</ul>
+      <p class="mt-1.5 text-[11px] opacity-80">${E.mShort(nx.key)}最多可請 ${nx.max} 診</p>
     </div>
     <div class="col-span-2 md:col-span-1 rounded-3xl p-4 shadow-sm bg-white border border-slate-200">
       <div class="flex items-center">
