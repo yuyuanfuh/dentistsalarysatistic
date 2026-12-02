@@ -853,9 +853,6 @@ details.filt>*:last-child{margin-bottom:10px;}
             <button type="button" data-k="clr" class="k-fn">清除</button><button type="button" data-k="0">0</button><button type="button" data-k="txt" id="keyTxt" class="k-fn">名稱</button><button type="button" id="insSave" class="k-save">儲存</button>
           </div>
 
-          <div class="chips qcats" id="qCats"></div>
-          <div class="chips qsubs" id="qSubs"></div>
-          <div class="qgrid" id="qGrid"></div>
         </div>
 
         <div id="form-cash" style="display:none;">
@@ -2025,21 +2022,7 @@ details.filt>*:last-child{margin-bottom:10px;}
     for(const c of FREQ_DEFAULT){ if(top.length >= 24) break; if(!top.includes(c) && codeByCode(c)) top.push(c); }
     return top.slice(0, 24).map(codeByCode);
   }
-  function renderQuick(){
-    const tabs = [['freq', '常用'], ...Object.entries(CATS).map(([k, v]) => [k, v.label])];
-    $('#qCats').innerHTML = tabs.map(([k, l]) => `<button type="button" class="chip ${k === qCat ? 'active' : ''}" data-q="${k}">${l}</button>`).join('');
-    $('#qSubs').innerHTML = qCat === 'other'
-      ? [['all', '全部'], ...Object.entries(SUBS)].map(([k, l]) => `<button type="button" class="chip ${k === qSub ? 'active' : ''}" data-qs="${k}">${l}</button>`).join('') : '';
-    const list = qCat === 'freq' ? freqCodes()
-      : state.codes.filter(c => c.cat === qCat && (qCat !== 'other' || qSub === 'all' || c.sub === qSub)).sort((a, b) => a.code.localeCompare(b.code));
-    $('#qGrid').innerHTML = list.length ? list.map(c => `
-      <button type="button" class="qbtn ${selectedCode && selectedCode.code === c.code ? 'selected' : ''}" data-code="${esc(c.code)}" style="border-left-color:var(--${CAT_COLOR[c.cat] || 'gray'});">
-        <span class="qn">${esc(c.name)}</span><span class="qm"><span class="qcode">${esc(c.code)}</span><span class="qpts">${esc(c.points)}點</span></span>
-      </button>`).join('') : '<div class="empty-state">沒有代碼</div>';
-  }
-  $('#qCats').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if(b){ qCat = b.dataset.q; qSub = 'all'; renderQuick(); } });
-  $('#qSubs').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if(b){ qSub = b.dataset.qs; renderQuick(); } });
-  $('#qGrid').addEventListener('click', e => { const b = e.target.closest('.qbtn'); if(b) chooseCode(b.dataset.code); });
+  function renderQuick(){}   // 下方常用／分類快速按鈕已移除，保留空函式讓其他呼叫處不報錯
 
   /* ---- 預覽 ---- */
   function updateInsPreview(){
