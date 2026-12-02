@@ -621,6 +621,21 @@
 .tr-detail{margin-top:8px; padding:8px 10px; background:var(--amber-soft); border-radius:10px; font-size:13px; min-height:20px;}
 #trendCard{min-width:0;}
 
+/* v4.3 compact filters */
+.sel-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;}
+.sel-grid label{display:flex; flex-direction:column; gap:3px; font-size:11px; font-weight:700; color:var(--ink-soft);}
+.sel-grid select{font-size:16px; min-height:42px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:0 8px; color:var(--ink); font-family:inherit; font-weight:600;}
+details.filt{margin:2px 0 8px; border:1px solid var(--line); border-radius:12px; background:#fff;}
+details.filt>summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; padding:9px 12px; min-height:40px;}
+details.filt>summary::-webkit-details-marker{display:none;}
+details.filt>summary::after{content:'▾'; margin-left:auto; color:var(--ink-soft); transition:transform .15s;}
+details.filt[open]>summary::after{transform:rotate(180deg);}
+.filt-t{font-size:12px; font-weight:700; color:var(--teal); background:var(--teal-soft); border-radius:999px; padding:2px 10px;}
+.filt-s{font-size:13px; color:var(--ink); font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+details.filt[open]>summary{border-bottom:1px solid var(--line); margin-bottom:8px;}
+details.filt>*:not(summary){margin-left:10px; margin-right:10px;}
+details.filt>*:last-child{margin-bottom:10px;}
+
 </style>
 </head>
 <body>
@@ -711,10 +726,13 @@
         <div class="card span2" id="trendCard">
           <h2>業績趨勢</h2>
           <div class="chips" id="trGran" style="margin:2px 0 6px;"></div>
-          <div class="chips" id="trType" style="margin:2px 0 6px;"></div>
-          <div class="chips" id="trMetric" style="margin:2px 0 6px;"></div>
-          <div class="chips" id="trClinic" style="margin:2px 0 6px;"></div>
-          <div class="chips" id="trRange" style="margin:2px 0 8px;"></div>
+          <div class="chips" id="trType" style="margin:2px 0 8px;"></div>
+          <div class="sel-grid">
+            <label>指標<select id="trMetricSel"></select></label>
+            <label>診次<select id="trShiftSel"></select></label>
+            <label>診所<select id="trClinicSel"></select></label>
+            <label>期間<select id="trRangeSel"></select></label>
+          </div>
           <div class="tr-sum" id="trSum"></div>
           <div class="tr-wrap"><div id="trAxis"></div><div class="tr-scroll" id="trScroll"><div id="trChart"></div></div></div>
           <div class="tr-legend" id="trLegend"></div>
@@ -732,6 +750,7 @@
           </div>
           <div class="card">
             <h2>分類佔比</h2>
+            <details class="filt"><summary><span class="filt-t">篩選</span><span class="filt-s" id="catSum"></span></summary>
             <div class="chips" id="catClinic" style="margin:2px 0 6px;"></div>
             <div class="chips" id="catRange" style="margin:2px 0 6px;"></div>
             <div class="row" id="catCustom" style="display:none; margin-bottom:6px;">
@@ -739,6 +758,7 @@
               <div class="field"><label for="catTo">結束日期</label><input type="date" id="catTo"></div>
             </div>
             <div class="chips" id="catMetric" style="margin:2px 0 6px;"></div>
+            </details>
             <div class="hint" id="catCtx" style="margin-bottom:10px;"></div>
             <div id="catBreakdown"></div>
           </div>
@@ -751,6 +771,7 @@
             <h2>紀錄明細</h2>
             <span class="hint" id="entryCount"></span>
           </div>
+          <details class="filt"><summary><span class="filt-t">篩選</span><span class="filt-s" id="entSum"></span></summary>
           <div class="chips" id="entClinic" style="margin:2px 0 6px;"></div>
           <div class="chips" id="entRange" style="margin:2px 0 6px;"></div>
           <div id="entPick" class="cal-nav" style="display:none;"><button type="button" class="btn btn-ghost" data-em="prev">‹ 前一月</button><b id="entPickLabel"></b><button type="button" class="btn btn-ghost" data-em="next">後一月 ›</button></div>
@@ -759,6 +780,7 @@
             <div class="field"><label for="entTo">結束日期</label><input type="date" id="entTo"></div>
           </div>
           <div class="chips" id="entType" style="margin:2px 0 6px;"></div>
+          </details>
           <div class="hint" id="entRangeLabel" style="margin-bottom:6px;"></div>
           <div class="pagesize"><label for="pageSize">每頁顯示</label>
             <select id="pageSize" aria-label="每頁顯示筆數">
@@ -2317,6 +2339,7 @@
     const rangeChips = [['follow', '同上方'], ['today', '本日'], ['week', '本週'], ['lastweek', '上週'], ['month', '本月'], ['lastmonth', '上月'], ['year', '今年'], ['custom', '自訂']];
     $('#catRange').innerHTML = rangeChips.map(([k, l]) => `<button type="button" class="chip ${k === catRange ? 'active' : ''}" data-cr="${k}">${l}</button>`).join('');
     $('#catCustom').style.display = catRange === 'custom' ? '' : 'none';
+    $('#catSum').textContent = [(cOpts.find(x => x[0] === catClinic) || [0, '同上方'])[1], (rangeChips.find(x => x[0] === catRange) || [0, '同上方'])[1], catMetric === 'pts' ? '依點數' : '依收入'].join('・');
     $('#catMetric').innerHTML = [['pts', '依點數'], ['inc', '依收入']].map(([k, l]) => `<button type="button" class="chip ${k === catMetric ? 'active' : ''}" data-cm="${k}">${l}</button>`).join('');
     const kind = catRange === 'follow' ? currentRange : catRange;
     const r = catRange === 'follow' ? getRange() : rangeOf(catRange, $('#catFrom').value, $('#catTo').value);
@@ -2367,11 +2390,12 @@
   const TR_GRAN = [['shift', '每診'], ['day', '每天'], ['week', '每週'], ['month', '每月']];
   const TR_RANGE = [['1', '近1個月'], ['3', '近3個月'], ['6', '近6個月'], ['12', '近1年'], ['0', '全部']];
   const TR_METRIC = [['all', '總收入'], ['ins', '健保'], ['cash', '自費'], ['pts', '健保點數']];
-  let trGran = lsGet('trGran', 'day'), trType = lsGet('trType', 'bar'), trMetric = lsGet('trMetric', 'all'), trClinic = lsGet('trClinic', 'all'), trRange = lsGet('trRange', '3'), trSel = '';
+  let trGran = lsGet('trGran', 'day'), trType = lsGet('trType', 'bar'), trMetric = lsGet('trMetric', 'all'), trClinic = lsGet('trClinic', 'all'), trShift = lsGet('trShift', 'all'), trRange = lsGet('trRange', '3'), trSel = '';
   if(!TR_GRAN.some(x => x[0] === trGran)) trGran = 'day';
   if(!['bar', 'line'].includes(trType)) trType = 'bar';
   if(!TR_METRIC.some(x => x[0] === trMetric)) trMetric = 'all';
   if(!TR_RANGE.some(x => x[0] === trRange)) trRange = '3';
+  if(!['all','m','a','n'].includes(trShift)) trShift = 'all';
   const SH_ORDER = { m:0, a:1, n:2, x:3 };
   const axisFmt = v => Math.round(v).toLocaleString('en-US');
   function niceMax(v){
@@ -2383,7 +2407,7 @@
     const n = new Date(), today = todayStr();
     let from = '';
     if(trRange !== '0'){ const d = new Date(n.getFullYear(), n.getMonth() - parseInt(trRange, 10), n.getDate() + 1); from = ymd(d); }
-    const ok = e => (!from || e.date >= from) && e.date <= today && (trClinic === 'all' || e.clinicId === trClinic);
+    const ok = e => (!from || e.date >= from) && e.date <= today && (trClinic === 'all' || e.clinicId === trClinic) && (trShift === 'all' || e.shift === trShift);
     const map = new Map();
     const keyOf = e => {
       if(trGran === 'shift'){ const s = SHIFTS[e.shift] ? e.shift : 'x'; return [`${e.date}|${SH_ORDER[s]}`, `${e.date.slice(5).replace('-', '/')}`, s === 'x' ? '?' : SHIFTS[s][0], `${e.date}（週${WD_NAMES[parseD(e.date).getDay()]}）${s === 'x' ? '未分診' : SHIFTS[s]}`]; }
@@ -2394,6 +2418,17 @@
     const get = e => { const [k, l1, l2, full] = keyOf(e); let o = map.get(k); if(!o){ o = { k, l1, l2, full, ins:0, cash:0, pts:0, n:0 }; map.set(k, o); } return o; };
     state.entries.filter(ok).forEach(e => { const o = get(e); o.ins += incomeOfIns(e); o.pts += e.points * e.qty; o.n++; });
     state.cash.filter(ok).forEach(e => { const o = get(e); o.cash += incomeOfCash(e); o.n++; });
+    // 只看某一診時，把「有排班但沒有任何紀錄」的診補成 0，才看得出是整陣子沒病人還是只有幾天
+    if(trShift !== 'all' && (trGran === 'shift' || trGran === 'day')){
+      const cls = state.clinics.filter(c => (trClinic === 'all' || c.id === trClinic) && hasSchedule(c));
+      let start = from;
+      if(!start){ const ds = [...state.entries, ...state.cash].filter(e => trClinic === 'all' || e.clinicId === trClinic).map(e => e.date).sort(); start = ds[0] || ''; }
+      if(start && cls.length) for(let d = parseD(start); ymd(d) <= today; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)){
+        const ds = ymd(d);
+        if(cls.some(c => scheduledShifts(c, ds).includes(trShift))) get({ date:ds, shift:trShift }).sched = true;
+      }
+      [...map.values()].forEach(o => { if(!o.sched && o.n) o.worked = true; });
+    }
     let list = [...map.values()].sort((x, y) => x.k < y.k ? -1 : 1);
     // 週／月補齊中間沒有紀錄的區間，折線才看得出起伏；每診、每天只列有紀錄的
     if((trGran === 'week' || trGran === 'month') && list.length){
@@ -2423,23 +2458,27 @@
     if(trClinic !== 'all' && !clinicById(trClinic)) trClinic = 'all';
     chips('#trGran', TR_GRAN, trGran, 'data-tg');
     chips('#trType', [['bar', '長條圖'], ['line', '折線圖']], trType, 'data-tt');
-    chips('#trMetric', TR_METRIC, trMetric, 'data-tm');
-    chips('#trClinic', [['all', '全部診所'], ...state.clinics.map(c => [c.id, c.name, c.color])], trClinic, 'data-tc');
-    chips('#trRange', TR_RANGE, trRange, 'data-tr');
+    const sel = (id, arr, cur) => { $(id).innerHTML = arr.map(([k, l]) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`).join(''); };
+    sel('#trMetricSel', TR_METRIC, trMetric);
+    sel('#trShiftSel', [['all', '全部診次'], ['m', '早診'], ['a', '午診'], ['n', '晚診']], trShift);
+    sel('#trClinicSel', [['all', '全部診所'], ...state.clinics.map(c => [c.id, c.name])], trClinic);
+    sel('#trRangeSel', TR_RANGE, trRange);
     const list = trBuckets(), isPts = trMetric === 'pts', unit = v => isPts ? Math.round(v).toLocaleString('en-US') + ' 點' : fmt(v);
     const ax = $('#trAxis'), ch = $('#trChart');
     if(!list.length){ ax.innerHTML = ''; ch.innerHTML = '<div class="empty-state">這段期間沒有紀錄</div>'; $('#trSum').innerHTML = ''; $('#trLegend').innerHTML = ''; $('#trDetail').innerHTML = ''; $('#trHint').textContent = ''; return; }
     const vals = list.map(o => trVal(o, trMetric));
-    const active = list.filter((o, i) => vals[i] > 0), avg = active.length ? active.reduce((s, o) => s + trVal(o, trMetric), 0) / active.length : 0;
+    const active = list.filter((o, i) => vals[i] > 0 || o.sched), avg = active.length ? active.reduce((s, o) => s + trVal(o, trMetric), 0) / active.length : 0;
     const sum = vals.reduce((s, v) => s + v, 0);
     const mx = Math.max(...vals), mn = active.length ? Math.min(...active.map(o => trVal(o, trMetric))) : 0;
     const mxO = list[vals.indexOf(mx)], mnO = active.find(o => trVal(o, trMetric) === mn);
+    const schedN = list.filter(o => o.sched).length, schedHit = list.filter((o, i) => o.sched && vals[i] > 0).length;
     const last = list[list.length - 1], prev = list[list.length - 2];
     let chg = '';
     if(prev && trVal(prev, trMetric) > 0){ const d = (trVal(last, trMetric) - trVal(prev, trMetric)) / trVal(prev, trMetric) * 100; chg = `<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(d))}%</span>`; }
     const lab = o => trGran === 'month' ? o.full : trGran === 'shift' ? o.l1 + ' ' + o.l2 + '診' : o.l1 + o.l2;
+    const schedCard = schedN ? `<div><span>${SHIFTS[trShift]}有人／排班</span><b>${schedHit}／${schedN} 診</b><em>${Math.round(schedHit / schedN * 100)}% 有紀錄</em></div>` : '';
     const unitLab = { shift:'每診', day:'每天', week:'每週', month:'每月' }[trGran];
-    $('#trSum').innerHTML = `<div><span>合計</span><b>${unit(sum)}</b></div><div><span>${unitLab}平均</span><b>${unit(avg)}</b></div><div><span>最高</span><b>${unit(mx)}</b><em>${esc(lab(mxO))}</em></div><div><span>最低${trGran === 'week' || trGran === 'month' ? '（有紀錄）' : ''}</span><b>${unit(mn)}</b><em>${mnO ? esc(lab(mnO)) : ''}</em></div><div><span>最新 vs 前一${{ shift:'診', day:'天', week:'週', month:'月' }[trGran]}</span><b>${unit(trVal(last, trMetric))}</b>${chg}${trGran === 'week' || trGran === 'month' ? '<em>（進行中）</em>' : ''}</div>`;
+    $('#trSum').innerHTML = schedCard + `<div><span>合計</span><b>${unit(sum)}</b></div><div><span>${unitLab}平均</span><b>${unit(avg)}</b></div><div><span>最高</span><b>${unit(mx)}</b><em>${esc(lab(mxO))}</em></div><div><span>最低${trGran === 'week' || trGran === 'month' ? '（有紀錄）' : ''}</span><b>${unit(mn)}</b><em>${mnO ? esc(lab(mnO)) : ''}</em></div><div><span>最新 vs 前一${{ shift:'診', day:'天', week:'週', month:'月' }[trGran]}</span><b>${unit(trVal(last, trMetric))}</b>${chg}${trGran === 'week' || trGran === 'month' ? '<em>（進行中）</em>' : ''}</div>`;
     // 繪圖
     const H = 210, top = 14, bot = trGran === 'shift' ? 40 : 30, ph = H - top - bot, M = niceMax(mx * 1.05);
     const avail = Math.max(220, ($('#trScroll').clientWidth || 300));
@@ -2486,15 +2525,18 @@
     $('#trLegend').innerHTML = (trMetric === 'all' ? `<span><i style="background:var(--teal)"></i>健保</span><span><i style="background:var(--amber)"></i>自費</span>${trType === 'line' ? '<span><i style="background:#33413C"></i>合計</span>' : ''}` : '') + `<span><i class="dash"></i>${unitLab}平均 ${unit(avg)}</span>`;
     const so = list.find(o => o.k === trSel);
     $('#trDetail').innerHTML = so ? `<b>${esc(so.full)}</b>　${isPts ? `健保點數 ${unit(so.pts)}` : trMetric === 'all' ? `合計 ${fmt(so.ins + so.cash)}（健保 ${fmt(so.ins)} ・ 自費 ${fmt(so.cash)}）` : unit(trVal(so, trMetric))}　<span class="hint">${so.n} 筆</span>` : '<span class="hint">點一根長條或一個點，可看那一段的詳細數字。</span>';
-    $('#trHint').textContent = ({ shift:'每診：每個有紀錄的「日期＋診次」各一根。', day:'每天：只列有紀錄的日子。', week:'每週：週一到週日為一週，沒有紀錄的週會顯示 0。', month:'每月：沒有紀錄的月份會顯示 0。' })[trGran] + '　虛線為平均（不含 0）。圖太寬時可左右滑動。';
-    if(!renderTrend.scrolled || renderTrend.sig !== [trGran, trRange, trClinic].join()){ $('#trScroll').scrollLeft = 99999; renderTrend.scrolled = true; renderTrend.sig = [trGran, trRange, trClinic].join(); }
+    $('#trHint').textContent = ({ shift:'每診：每個有紀錄的「日期＋診次」各一根。', day:'每天：只列有紀錄的日子。', week:'每週：週一到週日為一週，沒有紀錄的週會顯示 0。', month:'每月：沒有紀錄的月份會顯示 0。' })[trGran] + '　虛線為平均（' + (schedN ? '已排班但沒紀錄的診算 0' : '不含 0') + '）。圖太寬時可左右滑動。';
+    const tsig = [trGran, trRange, trClinic, trShift].join();
+    if(!renderTrend.scrolled || renderTrend.sig !== tsig){ $('#trScroll').scrollLeft = 99999; renderTrend.scrolled = true; renderTrend.sig = tsig; }
   }
   const trClick = (id, attr, fn) => $(id).addEventListener('click', e => { const b = e.target.closest(`[${attr}]`); if(b){ fn(b.getAttribute(attr)); renderTrend(); } });
   trClick('#trGran', 'data-tg', v => { trGran = v; trSel = ''; lsSet('trGran', v); });
   trClick('#trType', 'data-tt', v => { trType = v; lsSet('trType', v); });
-  trClick('#trMetric', 'data-tm', v => { trMetric = v; lsSet('trMetric', v); });
-  trClick('#trClinic', 'data-tc', v => { trClinic = v; trSel = ''; lsSet('trClinic', v); });
-  trClick('#trRange', 'data-tr', v => { trRange = v; trSel = ''; lsSet('trRange', v); });
+  const trSelect = (id, fn) => $(id).addEventListener('change', e => { fn(e.target.value); renderTrend(); });
+  trSelect('#trMetricSel', v => { trMetric = v; lsSet('trMetric', v); });
+  trSelect('#trShiftSel', v => { trShift = v; trSel = ''; lsSet('trShift', v); });
+  trSelect('#trClinicSel', v => { trClinic = v; trSel = ''; lsSet('trClinic', v); });
+  trSelect('#trRangeSel', v => { trRange = v; trSel = ''; lsSet('trRange', v); });
   $('#trChart').addEventListener('click', e => { const r = e.target.closest('[data-tk]'); if(!r) return; trSel = trSel === r.getAttribute('data-tk') ? '' : r.getAttribute('data-tk'); renderTrend(); });
 
   function renderDash(){
@@ -2581,6 +2623,7 @@
     $('#entClinic').innerHTML = cOpts.map(([k, l, col]) => `<button type="button" class="chip ${k === entClinic ? 'active' : ''}" data-ec="${esc(k)}">${col ? `<span class="dot" style="background:${esc(col)};"></span>` : ''}${esc(l)}</button>`).join('');
     const rc = [['follow', '同上方'], ['today', '本日'], ['week', '本週'], ['lastweek', '上週'], ['month', '本月'], ['lastmonth', '上月'], ['pick', '指定月份'], ['year', '今年'], ['custom', '自訂']];
     $('#entRange').innerHTML = rc.map(([k, l]) => `<button type="button" class="chip ${k === entRange ? 'active' : ''}" data-er="${k}">${l}</button>`).join('');
+    $('#entSum').textContent = [(cOpts.find(x => x[0] === entClinic) || [0, '同上方'])[1], entRange === 'pick' ? entMonth.replace('-', '/') : (rc.find(x => x[0] === entRange) || [0, '同上方'])[1], { all:'全部', ins:'健保', cash:'自費' }[entType]].join('・');
     $('#entType').innerHTML = [['all', '全部'], ['ins', '健保'], ['cash', '自費']].map(([k, l]) => `<button type="button" class="chip ${k === entType ? 'active' : ''}" data-et="${k}">${l}</button>`).join('');
     $('#entPick').style.display = entRange === 'pick' ? 'flex' : 'none';
     $('#entPickLabel').textContent = entMonth.replace('-', ' 年 ') + ' 月';
