@@ -645,9 +645,11 @@
             <button type="button" class="chip" data-range="lastweek">上週</button>
             <button type="button" class="chip active" data-range="month">本月</button>
             <button type="button" class="chip" data-range="lastmonth">上月</button>
+            <button type="button" class="chip" data-range="pick">指定月份</button>
             <button type="button" class="chip" data-range="year">今年</button>
             <button type="button" class="chip" data-range="custom">自訂區間</button>
           </div>
+          <div id="pickRange" class="cal-nav" style="display:none;"><button type="button" class="btn btn-ghost" data-pm="prev">‹ 前一月</button><b id="pickLabel"></b><button type="button" class="btn btn-ghost" data-pm="next">後一月 ›</button></div>
           <div class="row" id="customRange" style="display:none; margin-bottom:4px;">
             <div class="field"><label for="rangeFrom">起始日期</label><input type="date" id="rangeFrom"></div>
             <div class="field"><label for="rangeTo">結束日期</label><input type="date" id="rangeTo"></div>
@@ -659,6 +661,7 @@
 
         <div class="card span2" id="goalCard" style="display:none;">
           <h2>目標進度</h2>
+          <div class="chips" id="goalMetric" style="margin:2px 0 10px;"></div>
           <div id="goalBody"></div>
         </div>
 
@@ -1709,15 +1712,18 @@
     if(rawGoal(c, 'mo')) p.push('本月 ' + fmt(rawGoal(c, 'mo')));
     return p.join('　');
   }
-  function progressFor(clinicId, date){
+  let goalMetric = lsGet('goalMetric', 'all');
+  if(!['all','ins','cash'].includes(goalMetric)) goalMetric = 'all';
+  function progressFor(clinicId, date, metric){
+    metric = metric || 'all';
     const p = { m:0, a:0, n:0, d:0, mo:0 }, ym = date.slice(0, 7);
     const add = (e, v) => {
       if(e.clinicId !== clinicId) return;
       if(e.date.slice(0, 7) === ym) p.mo += v;
       if(e.date === date){ p.d += v; if(p[e.shift] !== undefined && e.shift !== 'd' && e.shift !== 'mo') p[e.shift] += v; }
     };
-    state.entries.forEach(e => add(e, incomeOfIns(e)));
-    state.cash.forEach(e => add(e, incomeOfCash(e)));
+    if(metric !== 'cash') state.entries.forEach(e => add(e, incomeOfIns(e)));
+    if(metric !== 'ins') state.cash.forEach(e => add(e, incomeOfCash(e)));
     return p;
   }
   function goalMark(){ return lsGet('goalHit', {}); }
@@ -1780,13 +1786,15 @@
     if(fb.hits.length){ showGoalHit(clinic, fb.hits); toast(editing ? '已更新紀錄' : baseMsg); }
     else toast((editing ? '已更新紀錄' : baseMsg) + (fb.nudge ? '・' + fb.nudge : ''));
   }
+  $('#goalMetric').addEventListener('click', e => { const b = e.target.closest('[data-gm]'); if(!b) return; goalMetric = b.dataset.gm; lsSet('goalMetric', goalMetric); renderGoalCard(); });
   function renderGoalCard(){
     const card = $('#goalCard'), t = todayStr();
     const cl = state.clinics.filter(c => hasGoals(c) && (currentClinicFilter === 'all' || c.id === currentClinicFilter));
     if(!cl.length){ card.style.display = 'none'; return; }
     card.style.display = '';
+    $('#goalMetric').innerHTML = [['all','全部'],['ins','健保'],['cash','自費']].map(([k, l]) => `<button type="button" class="chip ${k === goalMetric ? 'active' : ''}" data-gm="${k}">${l}</button>`).join('');
     $('#goalBody').innerHTML = cl.map(c => {
-      const p = progressFor(c.id, t);
+      const p = progressFor(c.id, t, goalMetric);
       const todaySet = new Set(dayGoalParts(c, t).map(x => x[0]));
       const rows = GOAL_KEYS.filter(k => goalOf(c, k, t) && (k === 'd' || k === 'mo' || !hasSchedule(c) || todaySet.has(k))).map(k => {
         const g = goalOf(c, k, t), v = p[k], pct = Math.min(100, Math.round(v / g * 100)), hit = v >= g;
@@ -2126,11 +2134,20 @@
     $$('#rangeChips .chip').forEach(x => x.classList.toggle('active', x === c));
     currentRange = c.dataset.range;
     $('#customRange').style.display = currentRange === 'custom' ? 'flex' : 'none';
+    $('#pickRange').style.display = currentRange === 'pick' ? 'flex' : 'none';
+    if(currentRange === 'pick') renderPick();
     renderDash();
+  });
+  $('#pickRange').addEventListener('click', e => {
+    const b = e.target.closest('[data-pm]'); if(!b) return;
+    const [y, m] = pickMonth.split('-').map(Number), d = new Date(y, m - 1 + (b.dataset.pm === 'next' ? 1 : -1), 1);
+    pickMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderPick(); renderDash();
   });
   $('#rangeFrom').addEventListener('change', renderDash);
   $('#rangeTo').addEventListener('change', renderDash);
 
+  let pickMonth = (() => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth() - 1, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; })();
+  function renderPick(){ $('#pickLabel').textContent = pickMonth.replace('-', ' 年 ') + ' 月'; }
   function rangeOf(kind, fromVal, toVal){
     const n = new Date(), y = n.getFullYear(), m = n.getMonth();
     let from, to;
@@ -2140,6 +2157,7 @@
       from = ymd(new Date(y, m, n.getDate() - dow - off)); to = ymd(new Date(y, m, n.getDate() - dow - off + 6));
     }
     else if(kind === 'month'){ from = ymd(new Date(y, m, 1)); to = ymd(new Date(y, m + 1, 0)); }
+    else if(kind === 'pick'){ const [py, pm] = pickMonth.split('-').map(Number); from = ymd(new Date(py, pm - 1, 1)); to = ymd(new Date(py, pm, 0)); }
     else if(kind === 'lastmonth'){ from = ymd(new Date(y, m - 1, 1)); to = ymd(new Date(y, m, 0)); }
     else if(kind === 'year'){ from = `${y}-01-01`; to = `${y}-12-31`; }
     else { from = fromVal || ymd(new Date(y, m, 1)); to = toVal || todayStr(); if(from > to) [from, to] = [to, from]; }
