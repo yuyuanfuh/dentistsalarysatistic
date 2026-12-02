@@ -599,6 +599,28 @@
 .cal-selh{display:flex; align-items:baseline; gap:8px; margin-bottom:6px;}
 .cal-sel .sched-btns{flex-wrap:wrap;}
 
+/* v4.2 trend charts */
+.tr-sum{display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:6px; margin-bottom:10px;}
+.tr-sum>div{background:var(--teal-soft); border-radius:10px; padding:7px 10px; display:flex; flex-direction:column; gap:1px; min-width:0;}
+.tr-sum span{font-size:11px; color:var(--ink-soft); font-weight:600;}
+.tr-sum b{font-family:'IBM Plex Mono',monospace; font-size:15px;}
+.tr-sum em{font-style:normal; font-size:11px; color:var(--ink-soft);}
+.tr-sum .up{color:#2e7d5b; font-size:12px; font-weight:700;} .tr-sum .down{color:#b4452f; font-size:12px; font-weight:700;}
+.tr-wrap{display:flex; align-items:flex-start; min-width:0;}
+.tr-scroll{flex:1; min-width:0; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+#trAxis svg,#trChart svg{display:block;}
+.tr-grid{stroke:var(--line); stroke-width:1;}
+.tr-ytxt,.tr-xtxt{font-size:10.5px; fill:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+.tr-x2{font-size:9.5px; opacity:.8;}
+.tr-line{fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round;}
+.tr-avg{stroke:#7a5516; stroke-width:1.4; stroke-dasharray:5 4; opacity:.85;}
+.tr-sel{fill:rgba(15,107,92,.10);}
+.tr-legend{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--ink-soft); margin-top:6px;}
+.tr-legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px;}
+.tr-legend i.dash{width:16px; height:0; border-top:2px dashed #7a5516; border-radius:0; vertical-align:3px;}
+.tr-detail{margin-top:8px; padding:8px 10px; background:var(--amber-soft); border-radius:10px; font-size:13px; min-height:20px;}
+#trendCard{min-width:0;}
+
 </style>
 </head>
 <body>
@@ -684,6 +706,20 @@
           <div class="chips" id="shiftMetric" style="margin:2px 0 10px;"></div>
           <div class="hint" id="shiftHint" style="margin:-4px 0 10px;"></div>
           <div id="shiftBody"></div>
+        </div>
+
+        <div class="card span2" id="trendCard">
+          <h2>業績趨勢</h2>
+          <div class="chips" id="trGran" style="margin:2px 0 6px;"></div>
+          <div class="chips" id="trType" style="margin:2px 0 6px;"></div>
+          <div class="chips" id="trMetric" style="margin:2px 0 6px;"></div>
+          <div class="chips" id="trClinic" style="margin:2px 0 6px;"></div>
+          <div class="chips" id="trRange" style="margin:2px 0 8px;"></div>
+          <div class="tr-sum" id="trSum"></div>
+          <div class="tr-wrap"><div id="trAxis"></div><div class="tr-scroll" id="trScroll"><div id="trChart"></div></div></div>
+          <div class="tr-legend" id="trLegend"></div>
+          <div class="tr-detail" id="trDetail"></div>
+          <div class="hint" id="trHint" style="margin-top:6px;"></div>
         </div>
 
         <div class="dash-split">
@@ -2324,6 +2360,143 @@
   $('#catTo').addEventListener('change', renderDash);
   $('#catMetric').addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if(b){ catMetric = b.dataset.cm; lsSet('catMetric', catMetric); renderDash(); } });
 
+
+  /* =====================================================================
+     業績趨勢：每診／每天／每週／每月 的長條圖與折線圖
+     ===================================================================== */
+  const TR_GRAN = [['shift', '每診'], ['day', '每天'], ['week', '每週'], ['month', '每月']];
+  const TR_RANGE = [['1', '近1個月'], ['3', '近3個月'], ['6', '近6個月'], ['12', '近1年'], ['0', '全部']];
+  const TR_METRIC = [['all', '總收入'], ['ins', '健保'], ['cash', '自費'], ['pts', '健保點數']];
+  let trGran = lsGet('trGran', 'day'), trType = lsGet('trType', 'bar'), trMetric = lsGet('trMetric', 'all'), trClinic = lsGet('trClinic', 'all'), trRange = lsGet('trRange', '3'), trSel = '';
+  if(!TR_GRAN.some(x => x[0] === trGran)) trGran = 'day';
+  if(!['bar', 'line'].includes(trType)) trType = 'bar';
+  if(!TR_METRIC.some(x => x[0] === trMetric)) trMetric = 'all';
+  if(!TR_RANGE.some(x => x[0] === trRange)) trRange = '3';
+  const SH_ORDER = { m:0, a:1, n:2, x:3 };
+  const axisFmt = v => Math.round(v).toLocaleString('en-US');
+  function niceMax(v){
+    if(v <= 0) return 100;
+    const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
+    return ([1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].find(s => f <= s + 1e-9) || 10) * p;
+  }
+  function trBuckets(){
+    const n = new Date(), today = todayStr();
+    let from = '';
+    if(trRange !== '0'){ const d = new Date(n.getFullYear(), n.getMonth() - parseInt(trRange, 10), n.getDate() + 1); from = ymd(d); }
+    const ok = e => (!from || e.date >= from) && e.date <= today && (trClinic === 'all' || e.clinicId === trClinic);
+    const map = new Map();
+    const keyOf = e => {
+      if(trGran === 'shift'){ const s = SHIFTS[e.shift] ? e.shift : 'x'; return [`${e.date}|${SH_ORDER[s]}`, `${e.date.slice(5).replace('-', '/')}`, s === 'x' ? '?' : SHIFTS[s][0], `${e.date}（週${WD_NAMES[parseD(e.date).getDay()]}）${s === 'x' ? '未分診' : SHIFTS[s]}`]; }
+      if(trGran === 'day') return [e.date, e.date.slice(5).replace('-', '/'), '', `${e.date}（週${WD_NAMES[parseD(e.date).getDay()]}）`];
+      if(trGran === 'week'){ const m = mondayOf(e.date), s = ymd(m), en = ymd(new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6)); return [s, s.slice(5).replace('-', '/'), '週', `${s} ～ ${en}`]; }
+      return [e.date.slice(0, 7), e.date.slice(5, 7) + '月', e.date.slice(0, 4), e.date.slice(0, 4) + ' 年 ' + (+e.date.slice(5, 7)) + ' 月'];
+    };
+    const get = e => { const [k, l1, l2, full] = keyOf(e); let o = map.get(k); if(!o){ o = { k, l1, l2, full, ins:0, cash:0, pts:0, n:0 }; map.set(k, o); } return o; };
+    state.entries.filter(ok).forEach(e => { const o = get(e); o.ins += incomeOfIns(e); o.pts += e.points * e.qty; o.n++; });
+    state.cash.filter(ok).forEach(e => { const o = get(e); o.cash += incomeOfCash(e); o.n++; });
+    let list = [...map.values()].sort((x, y) => x.k < y.k ? -1 : 1);
+    // 週／月補齊中間沒有紀錄的區間，折線才看得出起伏；每診、每天只列有紀錄的
+    if((trGran === 'week' || trGran === 'month') && list.length){
+      const first = from || list[0].k, filled = [], have = new Map(list.map(o => [o.k, o]));
+      if(trGran === 'week'){
+        let d = mondayOf(first < list[0].k ? first : list[0].k); const end = mondayOf(today);
+        for(; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)){
+          const s = ymd(d), en = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 6));
+          filled.push(have.get(s) || { k:s, l1:s.slice(5).replace('-', '/'), l2:'週', full:`${s} ～ ${en}`, ins:0, cash:0, pts:0, n:0 });
+        }
+      } else {
+        const f0 = (first < list[0].k + '-01' ? first : list[0].k + '-01').slice(0, 7);
+        let [y, m] = f0.split('-').map(Number); const [ey, em] = today.slice(0, 7).split('-').map(Number);
+        while(y < ey || (y === ey && m <= em)){
+          const s = `${y}-${pad(m)}`;
+          filled.push(have.get(s) || { k:s, l1:pad(m) + '月', l2:String(y), full:`${y} 年 ${m} 月`, ins:0, cash:0, pts:0, n:0 });
+          if(++m > 12){ m = 1; y++; }
+        }
+      }
+      list = filled;
+    }
+    return list;
+  }
+  const trVal = (o, m) => m === 'ins' ? o.ins : m === 'cash' ? o.cash : m === 'pts' ? o.pts : o.ins + o.cash;
+  function renderTrend(){
+    const chips = (id, arr, cur, attr) => { $(id).innerHTML = arr.map(([k, l, col]) => `<button type="button" class="chip ${k === cur ? 'active' : ''}" ${attr}="${esc(k)}">${col ? `<span class="dot" style="background:${esc(col)};"></span>` : ''}${esc(l)}</button>`).join(''); };
+    if(trClinic !== 'all' && !clinicById(trClinic)) trClinic = 'all';
+    chips('#trGran', TR_GRAN, trGran, 'data-tg');
+    chips('#trType', [['bar', '長條圖'], ['line', '折線圖']], trType, 'data-tt');
+    chips('#trMetric', TR_METRIC, trMetric, 'data-tm');
+    chips('#trClinic', [['all', '全部診所'], ...state.clinics.map(c => [c.id, c.name, c.color])], trClinic, 'data-tc');
+    chips('#trRange', TR_RANGE, trRange, 'data-tr');
+    const list = trBuckets(), isPts = trMetric === 'pts', unit = v => isPts ? Math.round(v).toLocaleString('en-US') + ' 點' : fmt(v);
+    const ax = $('#trAxis'), ch = $('#trChart');
+    if(!list.length){ ax.innerHTML = ''; ch.innerHTML = '<div class="empty-state">這段期間沒有紀錄</div>'; $('#trSum').innerHTML = ''; $('#trLegend').innerHTML = ''; $('#trDetail').innerHTML = ''; $('#trHint').textContent = ''; return; }
+    const vals = list.map(o => trVal(o, trMetric));
+    const active = list.filter((o, i) => vals[i] > 0), avg = active.length ? active.reduce((s, o) => s + trVal(o, trMetric), 0) / active.length : 0;
+    const sum = vals.reduce((s, v) => s + v, 0);
+    const mx = Math.max(...vals), mn = active.length ? Math.min(...active.map(o => trVal(o, trMetric))) : 0;
+    const mxO = list[vals.indexOf(mx)], mnO = active.find(o => trVal(o, trMetric) === mn);
+    const last = list[list.length - 1], prev = list[list.length - 2];
+    let chg = '';
+    if(prev && trVal(prev, trMetric) > 0){ const d = (trVal(last, trMetric) - trVal(prev, trMetric)) / trVal(prev, trMetric) * 100; chg = `<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(d))}%</span>`; }
+    const lab = o => trGran === 'month' ? o.full : trGran === 'shift' ? o.l1 + ' ' + o.l2 + '診' : o.l1 + o.l2;
+    const unitLab = { shift:'每診', day:'每天', week:'每週', month:'每月' }[trGran];
+    $('#trSum').innerHTML = `<div><span>合計</span><b>${unit(sum)}</b></div><div><span>${unitLab}平均</span><b>${unit(avg)}</b></div><div><span>最高</span><b>${unit(mx)}</b><em>${esc(lab(mxO))}</em></div><div><span>最低${trGran === 'week' || trGran === 'month' ? '（有紀錄）' : ''}</span><b>${unit(mn)}</b><em>${mnO ? esc(lab(mnO)) : ''}</em></div><div><span>最新 vs 前一${{ shift:'診', day:'天', week:'週', month:'月' }[trGran]}</span><b>${unit(trVal(last, trMetric))}</b>${chg}${trGran === 'week' || trGran === 'month' ? '<em>（進行中）</em>' : ''}</div>`;
+    // 繪圖
+    const H = 210, top = 14, bot = trGran === 'shift' ? 40 : 30, ph = H - top - bot, M = niceMax(mx * 1.05);
+    const avail = Math.max(220, ($('#trScroll').clientWidth || 300));
+    const bw0 = { shift:34, day:34, week:42, month:54 }[trGran], bw = Math.min(90, Math.max(bw0, avail / list.length)), W = bw * list.length;
+    const Y = v => top + ph - v / M * ph, cx = i => bw * i + bw / 2;
+    let ticks = '', axis = '';
+    for(let t = 0; t <= 4; t++){ const v = M * t / 4, y = Y(v); ticks += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" class="tr-grid"/>`; axis += `<text x="46" y="${y + 3.5}" text-anchor="end" class="tr-ytxt">${isPts ? axisFmt(v) : (v === 0 ? '0' : axisFmt(v))}</text>`; }
+    ax.innerHTML = `<svg width="50" height="${H}" viewBox="0 0 50 ${H}">${axis}</svg>`;
+    let body = '';
+    const colIns = 'var(--teal)', colCash = 'var(--amber)', colTot = '#33413C';
+    if(trType === 'bar'){
+      list.forEach((o, i) => {
+        const bwid = Math.min(bw * 0.62, 44), x = cx(i) - bwid / 2;
+        if(trMetric === 'all'){
+          const hi = o.ins / M * ph, hc = o.cash / M * ph;
+          body += `<rect x="${x}" y="${top + ph - hi}" width="${bwid}" height="${hi}" fill="${colIns}" rx="2"/><rect x="${x}" y="${top + ph - hi - hc}" width="${bwid}" height="${hc}" fill="${colCash}" rx="2"/>`;
+        } else {
+          const v = trVal(o, trMetric), h = v / M * ph;
+          body += `<rect x="${x}" y="${top + ph - h}" width="${bwid}" height="${h}" fill="${trMetric === 'cash' ? colCash : colIns}" rx="2"/>`;
+        }
+      });
+    } else {
+      const path = (f) => list.map((o, i) => `${i ? 'L' : 'M'}${cx(i)},${Y(f(o))}`).join(' ');
+      if(trMetric === 'all'){
+        body += `<path d="${path(o => o.ins)}" class="tr-line" stroke="${colIns}" opacity=".75"/><path d="${path(o => o.cash)}" class="tr-line" stroke="${colCash}" opacity=".75"/><path d="${path(o => o.ins + o.cash)}" class="tr-line" stroke="${colTot}" stroke-width="2.6"/>`;
+        list.forEach((o, i) => { body += `<circle cx="${cx(i)}" cy="${Y(o.ins + o.cash)}" r="3.4" fill="${colTot}"/>`; });
+      } else {
+        const col = trMetric === 'cash' ? colCash : colIns;
+        body += `<path d="${path(o => trVal(o, trMetric))}" class="tr-line" stroke="${col}" stroke-width="2.6"/>`;
+        list.forEach((o, i) => { body += `<circle cx="${cx(i)}" cy="${Y(trVal(o, trMetric))}" r="3.4" fill="${col}"/>`; });
+      }
+    }
+    const selIdx = list.findIndex(o => o.k === trSel);
+    if(selIdx >= 0) body += `<rect x="${bw * selIdx}" y="${top}" width="${bw}" height="${ph}" class="tr-sel"/>`;
+    const step = bw >= 34 ? 1 : Math.ceil(34 / bw);
+    let labs = '', hits = '';
+    list.forEach((o, i) => {
+      if(i % step === 0 || i === list.length - 1) labs += `<text x="${cx(i)}" y="${top + ph + 13}" text-anchor="middle" class="tr-xtxt">${esc(o.l1)}</text>${o.l2 ? `<text x="${cx(i)}" y="${top + ph + 26}" text-anchor="middle" class="tr-xtxt tr-x2">${esc(o.l2)}</text>` : ''}`;
+      hits += `<rect x="${bw * i}" y="0" width="${bw}" height="${H}" fill="transparent" data-tk="${esc(o.k)}"/>`;
+    });
+    const avgY = Y(avg);
+    const avgLine = avg > 0 ? `<line x1="0" x2="${W}" y1="${avgY}" y2="${avgY}" class="tr-avg"/>` : '';
+    ch.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${ticks}${body}${avgLine}${labs}${hits}</svg>`;
+    $('#trLegend').innerHTML = (trMetric === 'all' ? `<span><i style="background:var(--teal)"></i>健保</span><span><i style="background:var(--amber)"></i>自費</span>${trType === 'line' ? '<span><i style="background:#33413C"></i>合計</span>' : ''}` : '') + `<span><i class="dash"></i>${unitLab}平均 ${unit(avg)}</span>`;
+    const so = list.find(o => o.k === trSel);
+    $('#trDetail').innerHTML = so ? `<b>${esc(so.full)}</b>　${isPts ? `健保點數 ${unit(so.pts)}` : trMetric === 'all' ? `合計 ${fmt(so.ins + so.cash)}（健保 ${fmt(so.ins)} ・ 自費 ${fmt(so.cash)}）` : unit(trVal(so, trMetric))}　<span class="hint">${so.n} 筆</span>` : '<span class="hint">點一根長條或一個點，可看那一段的詳細數字。</span>';
+    $('#trHint').textContent = ({ shift:'每診：每個有紀錄的「日期＋診次」各一根。', day:'每天：只列有紀錄的日子。', week:'每週：週一到週日為一週，沒有紀錄的週會顯示 0。', month:'每月：沒有紀錄的月份會顯示 0。' })[trGran] + '　虛線為平均（不含 0）。圖太寬時可左右滑動。';
+    if(!renderTrend.scrolled || renderTrend.sig !== [trGran, trRange, trClinic].join()){ $('#trScroll').scrollLeft = 99999; renderTrend.scrolled = true; renderTrend.sig = [trGran, trRange, trClinic].join(); }
+  }
+  const trClick = (id, attr, fn) => $(id).addEventListener('click', e => { const b = e.target.closest(`[${attr}]`); if(b){ fn(b.getAttribute(attr)); renderTrend(); } });
+  trClick('#trGran', 'data-tg', v => { trGran = v; trSel = ''; lsSet('trGran', v); });
+  trClick('#trType', 'data-tt', v => { trType = v; lsSet('trType', v); });
+  trClick('#trMetric', 'data-tm', v => { trMetric = v; lsSet('trMetric', v); });
+  trClick('#trClinic', 'data-tc', v => { trClinic = v; trSel = ''; lsSet('trClinic', v); });
+  trClick('#trRange', 'data-tr', v => { trRange = v; trSel = ''; lsSet('trRange', v); });
+  $('#trChart').addEventListener('click', e => { const r = e.target.closest('[data-tk]'); if(!r) return; trSel = trSel === r.getAttribute('data-tk') ? '' : r.getAttribute('data-tk'); renderTrend(); });
+
   function renderDash(){
     renderClinicChips();
     const r = getRange();
@@ -2371,6 +2544,7 @@
     } else bk.style.display = 'none';
 
     renderCatPie();
+    renderTrend();
 
     renderEntryControls();
     const er = entRange === 'follow' ? r : rangeOf(entRange, $('#entFrom').value, $('#entTo').value, entMonth);
