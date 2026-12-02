@@ -916,6 +916,20 @@ details.filt>*:last-child{margin-bottom:10px;}
     </div>
     <div id="paySummary"></div>
     <div id="payCards"></div>
+    <div class="card" id="payTrendCard">
+      <h2>月薪趨勢</h2>
+      <div class="chips" id="pyType" style="margin:2px 0 8px;"></div>
+      <div class="sel-grid">
+        <label>指標<select id="pyMetricSel"></select></label>
+        <label>期間<select id="pyRangeSel"></select></label>
+        <label>診所<select id="pyClinicSel"></select></label>
+      </div>
+      <div class="tr-sum" id="pySum"></div>
+      <div class="tr-wrap"><div id="pyAxis"></div><div class="tr-scroll" id="pyScroll"><div id="pyChart"></div></div></div>
+      <div class="tr-legend" id="pyLegend"></div>
+      <div class="tr-detail" id="pyDetail"></div>
+      <div class="hint" id="pyHint" style="margin-top:6px;"></div>
+    </div>
     <div class="card" id="payHistoryCard" style="display:none;">
       <h2>近 6 個月對照</h2>
       <table class="mini" style="width:100%;">
@@ -2950,11 +2964,113 @@ details.filt>*:last-child{margin-bottom:10px;}
     return `<span class="${d >= 0 ? 'dpos' : 'dneg'}">${signed(d)}</span>${pct}`;
   };
   function shiftMonth(m, delta){ const [y, mo] = m.split('-').map(Number), d = new Date(y, mo - 1 + delta, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+
+  /* ===== 月薪趨勢（對帳頁）：實領／預估 的長條圖與折線圖 ===== */
+  const PY_METRIC = [['cmp', '預估 vs 實領'], ['act', '實領（健保＋自費）'], ['ins', '實領健保'], ['cash', '實領自費']];
+  const PY_RANGE = [['6', '近6個月'], ['12', '近12個月'], ['0', '全部']];
+  let pyType = lsGet('pyType', 'bar'), pyMetric = lsGet('pyMetric', 'cmp'), pyClinic = lsGet('pyClinic', 'all'), pyRange = lsGet('pyRange', '12'), pySel = '';
+  if(!['bar', 'line'].includes(pyType)) pyType = 'bar';
+  if(!PY_METRIC.some(x => x[0] === pyMetric)) pyMetric = 'cmp';
+  if(!PY_RANGE.some(x => x[0] === pyRange)) pyRange = '12';
+  function pyMonths(){
+    const cur = todayStr().slice(0, 7);
+    let first;
+    if(pyRange === '0'){
+      const ds = [...state.entries.map(e => e.date.slice(0, 7)), ...state.cash.map(e => e.date.slice(0, 7)), ...state.pay.map(r => r.id.split('|')[2])].filter(Boolean).sort();
+      first = ds[0] || cur;
+    } else first = shiftMonth(cur, -(parseInt(pyRange, 10) - 1));
+    const out = []; for(let m = first; m <= cur; m = shiftMonth(m, 1)) out.push(m);
+    return out;
+  }
+  function renderPayTrend(){
+    if(pyClinic !== 'all' && !clinicById(pyClinic)) pyClinic = 'all';
+    const sel = (id, arr, cur) => { $(id).innerHTML = arr.map(([k, l]) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`).join(''); };
+    $('#pyType').innerHTML = [['bar', '長條圖'], ['line', '折線圖']].map(([k, l]) => `<button type="button" class="chip ${k === pyType ? 'active' : ''}" data-pt="${k}">${l}</button>`).join('');
+    sel('#pyMetricSel', PY_METRIC, pyMetric); sel('#pyRangeSel', PY_RANGE, pyRange);
+    sel('#pyClinicSel', [['all', '全部診所'], ...state.clinics.map(c => [c.id, c.name])], pyClinic);
+    const scope = state.clinics.filter(c => pyClinic === 'all' || c.id === pyClinic);
+    const list = pyMonths().map(m => {
+      let ei = 0, ec = 0, ai = 0, ac = 0, n = 0, eiR = 0, ecR = 0;
+      scope.forEach(c => { const e = estFor(c.id, m), r = payRec(c.id, m); ei += e.ins; ec += e.cash; if(r){ n++; ai += r.ins || 0; ac += r.cash || 0; eiR += e.ins; ecR += e.cash; } });
+      return { m, est:ei + ec, ei, ec, eiR, ecR, ai, ac, act:n ? ai + ac : null, n, total:scope.length };
+    });
+    const hasAny = list.some(o => o.act !== null);
+    if(!scope.length || (!hasAny && !list.some(o => o.est > 0))){ $('#pyAxis').innerHTML = ''; $('#pyChart').innerHTML = '<div class="empty-state">還沒有可畫的資料</div>'; ['#pySum', '#pyLegend', '#pyDetail', '#pyHint'].forEach(s => { $(s).innerHTML = ''; }); return; }
+    const actV = o => o.act === null ? null : pyMetric === 'ins' ? o.ai : pyMetric === 'cash' ? o.ac : o.act;
+    const cmp = pyMetric === 'cmp';
+    const vals = list.map(o => Math.max(actV(o) || 0, cmp ? o.est : 0));
+    const withAct = list.filter(o => o.act !== null);
+    const sum = withAct.reduce((s, o) => s + actV(o), 0), avg = withAct.length ? sum / withAct.length : 0;
+    const mxO = withAct.length ? withAct.reduce((p, o) => actV(o) > actV(p) ? o : p) : null, mnO = withAct.length ? withAct.reduce((p, o) => actV(o) < actV(p) ? o : p) : null;
+    const lastTwo = withAct.slice(-2);
+    let cmpCard = '';
+    if(lastTwo.length === 2 && actV(lastTwo[0]) > 0){
+      const d = (actV(lastTwo[1]) - actV(lastTwo[0])) / actV(lastTwo[0]) * 100;
+      cmpCard = `<div class="cmp"><span>最新實領月 vs 前一個有輸入的月</span><b>${fmt(actV(lastTwo[1]))}</b><em>${lastTwo[1].m} ／ ${lastTwo[0].m} ${fmt(actV(lastTwo[0]))}</em><em class="${d >= 0 ? 'up' : 'down'}">${Math.round(d) === 0 ? '持平' : (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d)) + '%'}</em></div>`;
+    } else if(lastTwo.length === 1) cmpCard = `<div class="cmp"><span>最新實領月</span><b>${fmt(actV(lastTwo[0]))}</b><em>${lastTwo[0].m}（再多輸入一個月就能比較）</em></div>`;
+    let ratio = '';
+    if(pyMetric !== 'cash' || true){
+      const estR = o => pyMetric === 'ins' ? o.eiR : pyMetric === 'cash' ? o.ecR : o.eiR + o.ecR;
+      const pairs = withAct.filter(o => estR(o) > 0);
+      const eT = pairs.reduce((s, o) => s + estR(o), 0), aT = pairs.reduce((s, o) => s + actV(o), 0);
+      if(eT > 0) ratio = `<div><span>實領佔預估</span><b>${Math.round(aT / eT * 100)}%</b><em>${pairs.length} 個月平均</em></div>`;
+    }
+    $('#pySum').innerHTML = (withAct.length ? `<div><span>實領合計</span><b>${fmt(sum)}</b><em>${withAct.length} 個月</em></div><div><span>月平均實領</span><b>${fmt(avg)}</b></div><div><span>最高月</span><b>${fmt(actV(mxO))}</b><em>${mxO.m}</em></div><div><span>最低月</span><b>${fmt(actV(mnO))}</b><em>${mnO.m}</em></div>${ratio}` : '<div><span>還沒有輸入實領薪資</span><b>—</b><em>先在上面輸入每月實領</em></div>') + (cmpCard ? cmpCard.replace('class="cmp"', 'class="cmp"') : '');
+    const M = niceMax(Math.max(...vals) * 1.05), H = 210, top = 14, bot = 30, ph = H - top - bot;
+    const avail = Math.max(220, $('#pyScroll').clientWidth || 300), bw = Math.min(90, Math.max(48, avail / list.length)), W = bw * list.length;
+    const Y = v => top + ph - v / M * ph, cx = i => bw * i + bw / 2;
+    let ticks = '', axis = '';
+    for(let t = 0; t <= 4; t++){ const v = M * t / 4, y = Y(v); ticks += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" class="tr-grid"/>`; axis += `<text x="46" y="${y + 3.5}" text-anchor="end" class="tr-ytxt">${axisFmt(v)}</text>`; }
+    $('#pyAxis').innerHTML = `<svg width="50" height="${H}" viewBox="0 0 50 ${H}">${axis}</svg>`;
+    const cEst = '#9DB8B0', cAct = 'var(--teal)', cCash = 'var(--amber)';
+    let body = '';
+    if(pyType === 'bar'){
+      list.forEach((o, i) => {
+        const av = actV(o), x0 = bw * i;
+        if(cmp){
+          const w = Math.min(bw * 0.34, 26), gap = 3, xe = cx(i) - w - gap / 2, xa = cx(i) + gap / 2, he = o.est / M * ph;
+          body += `<rect x="${xe}" y="${top + ph - he}" width="${w}" height="${he}" fill="${cEst}" rx="2"/>`;
+          if(av !== null){ const ha = av / M * ph; body += `<rect x="${xa}" y="${top + ph - ha}" width="${w}" height="${ha}" fill="${cAct}" rx="2"/>`; }
+        } else if(av !== null){
+          const w = Math.min(bw * 0.62, 44), x = cx(i) - w / 2;
+          if(pyMetric === 'act'){ const hi = o.ai / M * ph, hc = o.ac / M * ph; body += `<rect x="${x}" y="${top + ph - hi}" width="${w}" height="${hi}" fill="${cAct}" rx="2"/><rect x="${x}" y="${top + ph - hi - hc}" width="${w}" height="${hc}" fill="${cCash}" rx="2"/>`; }
+          else { const h = av / M * ph; body += `<rect x="${x}" y="${top + ph - h}" width="${w}" height="${h}" fill="${pyMetric === 'cash' ? cCash : cAct}" rx="2"/>`; }
+        }
+      });
+    } else {
+      const seg = (f, col, extra) => {
+        let d = '', pen = false, dots = '';
+        list.forEach((o, i) => { const v = f(o); if(v === null){ pen = false; return; } d += `${pen ? 'L' : 'M'}${cx(i)},${Y(v)} `; pen = true; dots += `<circle cx="${cx(i)}" cy="${Y(v)}" r="3.4" fill="${col}"/>`; });
+        return `<path d="${d}" class="tr-line" stroke="${col}" ${extra || ''}/>${dots}`;
+      };
+      if(cmp) body += seg(o => o.est, cEst, 'stroke-dasharray="5 4"') + seg(o => actV(o), cAct, 'stroke-width="2.6"');
+      else if(pyMetric === 'act') body += seg(o => o.act === null ? null : o.ai, cAct, 'opacity=".7"') + seg(o => o.act === null ? null : o.ac, cCash, 'opacity=".7"') + seg(o => actV(o), '#33413C', 'stroke-width="2.6"');
+      else body += seg(o => actV(o), pyMetric === 'cash' ? cCash : cAct, 'stroke-width="2.6"');
+    }
+    const si = list.findIndex(o => o.m === pySel);
+    if(si >= 0) body += `<rect x="${bw * si}" y="${top}" width="${bw}" height="${ph}" class="tr-sel"/>`;
+    let labs = '', hits = '';
+    list.forEach((o, i) => { labs += `<text x="${cx(i)}" y="${top + ph + 13}" text-anchor="middle" class="tr-xtxt">${+o.m.slice(5)}月</text><text x="${cx(i)}" y="${top + ph + 26}" text-anchor="middle" class="tr-xtxt tr-x2">${o.m.slice(0, 4)}</text>`; hits += `<rect x="${bw * i}" y="0" width="${bw}" height="${H}" fill="transparent" data-pk="${o.m}"/>`; });
+    $('#pyChart').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${ticks}${body}${labs}${hits}</svg>`;
+    $('#pyLegend').innerHTML = cmp ? `<span><i style="background:${cEst}"></i>預估（記帳）</span><span><i style="background:var(--teal)"></i>實領</span>` : pyMetric === 'act' ? `<span><i style="background:var(--teal)"></i>健保</span><span><i style="background:var(--amber)"></i>自費</span>${pyType === 'line' ? '<span><i style="background:#33413C"></i>合計</span>' : ''}` : '';
+    const so = list.find(o => o.m === pySel);
+    $('#pyDetail').innerHTML = so ? `<b>${so.m.replace('-', ' 年 ')} 月</b>　預估 ${fmt(so.est)}（健保 ${fmt(so.ei)}・自費 ${fmt(so.ec)}）<br>${so.act === null ? '<span class="hint">這個月還沒輸入實領</span>' : `實領 ${fmt(so.act)}（健保 ${fmt(so.ai)}・自費 ${fmt(so.ac)}）${so.eiR + so.ecR > 0 ? `　<span class="${so.act - so.eiR - so.ecR >= 0 ? 'dpos' : 'dneg'}">${signed(so.act - so.eiR - so.ecR)}</span><span class="hint">（對照已輸入診所的預估）</span>` : ''}${so.n < so.total ? `<br><span class="hint">已輸入 ${so.n}／${so.total} 間診所，合計可能偏低</span>` : ''}`}` : '<span class="hint">點一個月份可看預估、實領與差額。</span>';
+    $('#pyHint').textContent = '只有已輸入實領薪資的月份才會畫實領；沒輸入的月份只顯示預估。圖太寬時可左右滑動。';
+    const psig = [pyRange, pyClinic].join();
+    if(renderPayTrend.sig !== psig){ $('#pyScroll').scrollLeft = 99999; renderPayTrend.sig = psig; }
+  }
+  $('#pyType').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if(b){ pyType = b.dataset.pt; lsSet('pyType', pyType); renderPayTrend(); } });
+  const pySelect = (id, fn) => $(id).addEventListener('change', e => { fn(e.target.value); pySel = ''; renderPayTrend(); });
+  pySelect('#pyMetricSel', v => { pyMetric = v; lsSet('pyMetric', v); });
+  pySelect('#pyRangeSel', v => { pyRange = v; lsSet('pyRange', v); });
+  pySelect('#pyClinicSel', v => { pyClinic = v; lsSet('pyClinic', v); });
+  $('#pyChart').addEventListener('click', e => { const r = e.target.closest('[data-pk]'); if(!r) return; pySel = pySel === r.dataset.pk ? '' : r.dataset.pk; renderPayTrend(); });
+
   function renderPay(){
     $('#payMonthLabel').textContent = payMonth.replace('-', ' 年 ') + ' 月';
     $('#payNext').disabled = payMonth >= todayStr().slice(0, 7);
     if(!state.clinics.length){
-      $('#paySummary').innerHTML = ''; $('#payHistoryCard').style.display = 'none';
+      $('#paySummary').innerHTML = ''; $('#payHistoryCard').style.display = 'none'; $('#payTrendCard').style.display = 'none';
       $('#payCards').innerHTML = '<div class="card"><div class="empty-state">先到「診所」頁新增診所，才能輸入實領薪資。</div></div>';
       return;
     }
@@ -2980,6 +3096,8 @@ details.filt>*:last-child{margin-bottom:10px;}
       </div>`;
     }).join('');
     renderPaySummary();
+    $('#payTrendCard').style.display = '';
+    renderPayTrend();
   }
   function renderPaySummary(){
     const rows = state.clinics.map(c => ({ c, est:estFor(c.id, payMonth), r:payRec(c.id, payMonth) })).filter(x => x.r);
