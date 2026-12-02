@@ -715,6 +715,15 @@
             <h2>紀錄明細</h2>
             <span class="hint" id="entryCount"></span>
           </div>
+          <div class="chips" id="entClinic" style="margin:2px 0 6px;"></div>
+          <div class="chips" id="entRange" style="margin:2px 0 6px;"></div>
+          <div id="entPick" class="cal-nav" style="display:none;"><button type="button" class="btn btn-ghost" data-em="prev">‹ 前一月</button><b id="entPickLabel"></b><button type="button" class="btn btn-ghost" data-em="next">後一月 ›</button></div>
+          <div class="row" id="entCustom" style="display:none; margin-bottom:6px;">
+            <div class="field"><label for="entFrom">起始日期</label><input type="date" id="entFrom"></div>
+            <div class="field"><label for="entTo">結束日期</label><input type="date" id="entTo"></div>
+          </div>
+          <div class="chips" id="entType" style="margin:2px 0 6px;"></div>
+          <div class="hint" id="entRangeLabel" style="margin-bottom:6px;"></div>
           <div class="pagesize"><label for="pageSize">每頁顯示</label>
             <select id="pageSize" aria-label="每頁顯示筆數">
               <option value="5">5 筆</option><option value="10">10 筆</option><option value="20">20 筆</option><option value="50">50 筆</option><option value="0">全部</option>
@@ -2148,7 +2157,7 @@
 
   let pickMonth = (() => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth() - 1, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; })();
   function renderPick(){ $('#pickLabel').textContent = pickMonth.replace('-', ' 年 ') + ' 月'; }
-  function rangeOf(kind, fromVal, toVal){
+  function rangeOf(kind, fromVal, toVal, month){
     const n = new Date(), y = n.getFullYear(), m = n.getMonth();
     let from, to;
     if(kind === 'today'){ from = to = todayStr(); }
@@ -2157,7 +2166,7 @@
       from = ymd(new Date(y, m, n.getDate() - dow - off)); to = ymd(new Date(y, m, n.getDate() - dow - off + 6));
     }
     else if(kind === 'month'){ from = ymd(new Date(y, m, 1)); to = ymd(new Date(y, m + 1, 0)); }
-    else if(kind === 'pick'){ const [py, pm] = pickMonth.split('-').map(Number); from = ymd(new Date(py, pm - 1, 1)); to = ymd(new Date(py, pm, 0)); }
+    else if(kind === 'pick'){ const [py, pm] = (month || pickMonth).split('-').map(Number); from = ymd(new Date(py, pm - 1, 1)); to = ymd(new Date(py, pm, 0)); }
     else if(kind === 'lastmonth'){ from = ymd(new Date(y, m - 1, 1)); to = ymd(new Date(y, m, 0)); }
     else if(kind === 'year'){ from = `${y}-01-01`; to = `${y}-12-31`; }
     else { from = fromVal || ymd(new Date(y, m, 1)); to = toVal || todayStr(); if(from > to) [from, to] = [to, from]; }
@@ -2227,7 +2236,7 @@
   /* 分類佔比：圓餅圖 + 百分比 */
   let catMetric = lsGet('catMetric', 'pts');
   if(!['pts','inc'].includes(catMetric)) catMetric = 'pts';
-  const RANGE_NAME = { today:'今天', week:'本週', lastweek:'上週', month:'本月', lastmonth:'上月', year:'今年', custom:'自訂區間' };
+  const RANGE_NAME = { pick:'指定月份', today:'今天', week:'本週', lastweek:'上週', month:'本月', lastmonth:'上月', year:'今年', custom:'自訂區間' };
   function pctList(vals){   // 最大餘數法，讓百分比加起來剛好 100
     const total = vals.reduce((s, v) => s + v, 0);
     if(!total) return vals.map(() => 0);
@@ -2363,10 +2372,18 @@
 
     renderCatPie();
 
-    const all = [...ins.map(e => ({ ...e, _kind:'ins' })), ...cash.map(e => ({ ...e, _kind:'cash' }))].sort(sortRecent);
-    const showClinic = currentClinicFilter === 'all' && state.clinics.length > 1;
+    renderEntryControls();
+    const er = entRange === 'follow' ? r : rangeOf(entRange, $('#entFrom').value, $('#entTo').value, entMonth);
+    const ecid = entClinic === 'follow' ? (currentClinicFilter !== 'all' ? currentClinicFilter : null) : entClinic === 'all' ? null : entClinic;
+    const follows = entRange === 'follow' && entClinic === 'follow';
+    const sf = follows && currentShiftFilter !== 'all' ? (currentShiftFilter === 'x' ? '' : currentShiftFilter) : null;
+    const pick = arr => arr.filter(e => inRange(e.date, er) && (!ecid || e.clinicId === ecid) && (sf === null || (e.shift || '') === sf));
+    const eIns = entType === 'cash' ? [] : pick(state.entries), eCash = entType === 'ins' ? [] : pick(state.cash);
+    $('#entRangeLabel').textContent = `${er.from} ～ ${er.to}`;
+    const all = [...eIns.map(e => ({ ...e, _kind:'ins' })), ...eCash.map(e => ({ ...e, _kind:'cash' }))].sort(sortRecent);
+    const showClinic = !ecid && state.clinics.length > 1;
     // 分頁：條件（期間／診所／診次／每頁筆數）一變就回到第 1 頁
-    const sig = [currentRange, $('#rangeFrom').value, $('#rangeTo').value, currentClinicFilter, currentShiftFilter, pageSize].join('|');
+    const sig = [currentRange, $('#rangeFrom').value, $('#rangeTo').value, currentClinicFilter, currentShiftFilter, pageSize, entClinic, entRange, entMonth, entType, $('#entFrom').value, $('#entTo').value].join('|');
     if(sig !== pageSig){ pageSig = sig; entryPage = 1; }
     const pages = pageSize ? Math.max(1, Math.ceil(all.length / pageSize)) : 1;
     entryPage = Math.min(Math.max(1, entryPage), pages);
@@ -2380,6 +2397,31 @@
       <span class="pginfo">第 <b>${entryPage}</b> / ${pages} 頁</span>
       <button type="button" class="btn btn-ghost btn-sm" data-pg="next" ${entryPage >= pages ? 'disabled' : ''}>下一頁 ›</button>` : '';
   }
+  let entClinic = lsGet('entClinic', 'follow'), entRange = lsGet('entRange', 'follow'), entType = lsGet('entType', 'all'), entMonth = pickMonth;
+  if(entRange === 'pick') entRange = 'follow';
+  if(entRange !== 'follow' && !RANGE_NAME[entRange]) entRange = 'follow';
+  if(!['all','ins','cash'].includes(entType)) entType = 'all';
+  function renderEntryControls(){
+    if(entClinic !== 'follow' && entClinic !== 'all' && !clinicById(entClinic)) entClinic = 'follow';
+    const cOpts = [['follow', '同上方'], ['all', '全部診所'], ...state.clinics.map(c => [c.id, c.name, c.color])];
+    $('#entClinic').innerHTML = cOpts.map(([k, l, col]) => `<button type="button" class="chip ${k === entClinic ? 'active' : ''}" data-ec="${esc(k)}">${col ? `<span class="dot" style="background:${esc(col)};"></span>` : ''}${esc(l)}</button>`).join('');
+    const rc = [['follow', '同上方'], ['today', '本日'], ['week', '本週'], ['lastweek', '上週'], ['month', '本月'], ['lastmonth', '上月'], ['pick', '指定月份'], ['year', '今年'], ['custom', '自訂']];
+    $('#entRange').innerHTML = rc.map(([k, l]) => `<button type="button" class="chip ${k === entRange ? 'active' : ''}" data-er="${k}">${l}</button>`).join('');
+    $('#entType').innerHTML = [['all', '全部'], ['ins', '健保'], ['cash', '自費']].map(([k, l]) => `<button type="button" class="chip ${k === entType ? 'active' : ''}" data-et="${k}">${l}</button>`).join('');
+    $('#entPick').style.display = entRange === 'pick' ? 'flex' : 'none';
+    $('#entPickLabel').textContent = entMonth.replace('-', ' 年 ') + ' 月';
+    $('#entCustom').style.display = entRange === 'custom' ? '' : 'none';
+  }
+  $('#entClinic').addEventListener('click', e => { const b = e.target.closest('[data-ec]'); if(b){ entClinic = b.dataset.ec; lsSet('entClinic', entClinic); renderDash(); } });
+  $('#entRange').addEventListener('click', e => { const b = e.target.closest('[data-er]'); if(b){ entRange = b.dataset.er; lsSet('entRange', entRange); renderDash(); } });
+  $('#entType').addEventListener('click', e => { const b = e.target.closest('[data-et]'); if(b){ entType = b.dataset.et; lsSet('entType', entType); renderDash(); } });
+  $('#entPick').addEventListener('click', e => {
+    const b = e.target.closest('[data-em]'); if(!b) return;
+    const [y, m] = entMonth.split('-').map(Number), d = new Date(y, m - 1 + (b.dataset.em === 'next' ? 1 : -1), 1);
+    entMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderDash();
+  });
+  $('#entFrom').addEventListener('change', renderDash);
+  $('#entTo').addEventListener('change', renderDash);
   let pageSize = parseInt(lsGet('pageSize', 10), 10), entryPage = 1, pageSig = '';
   if(![0, 5, 10, 20, 50].includes(pageSize)) pageSize = 10;
   $('#pageSize').addEventListener('change', () => { pageSize = parseInt($('#pageSize').value, 10); lsSet('pageSize', pageSize); entryPage = 1; renderDash(); });
