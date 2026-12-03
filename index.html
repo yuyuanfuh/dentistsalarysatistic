@@ -640,6 +640,10 @@ details.filt>*:last-child{margin-bottom:10px;}
 .tr-sum .cmp em.up{color:#2e7d5b; font-weight:700; font-size:12px;} .tr-sum .cmp em.down{color:#b4452f; font-weight:700; font-size:12px;}
 .tr-sum .cmp em i{font-style:normal; font-weight:500; color:var(--ink-soft); margin-left:2px;}
 
+.clinic-auto{margin:-4px 0 8px; min-height:0;}
+.clinic-auto:empty{display:none;}
+.linkbtn{border:0; background:none; color:var(--teal); font-weight:700; font-size:inherit; text-decoration:underline; padding:4px 2px; cursor:pointer;}
+
 </style>
 </head>
 <body>
@@ -814,6 +818,7 @@ details.filt>*:last-child{margin-bottom:10px;}
           <input type="date" id="insDate" aria-label="日期">
           <input type="date" id="cashDate" aria-label="日期" style="display:none;">
         </div>
+        <div class="hint clinic-auto" id="clinicAuto"></div>
         <div class="shiftrow" id="shiftRow">
           <span class="shl">診次</span>
           <button type="button" data-sh="m">早診</button><button type="button" data-sh="a">午診</button><button type="button" data-sh="n">晚診</button>
@@ -1708,7 +1713,38 @@ details.filt>*:last-child{margin-bottom:10px;}
     $('#shiftNow').textContent = shiftManual ? '手動' : nowHHMM() + ' 自動';
     if(typeof renderGoalStrip === 'function') renderGoalStrip();
   }
+  /* ---- 依班表自動選診所 ---- */
+  let clinicManual = false;
+  function autoClinic(){
+    const box = $('#clinicAuto'); if(!box) return;
+    box.innerHTML = '';
+    if(editingInsId || editingCashId || !state.clinics.some(hasSchedule)) return;
+    const sel = $('#entryClinic'), date = (entryType === 'insurance' ? $('#insDate').value : $('#cashDate').value) || todayStr();
+    if(clinicManual){
+      box.innerHTML = '已手動選擇診所　<button type="button" class="linkbtn" id="clinicAutoBtn">改回依班表自動選</button>';
+      return;
+    }
+    const cands = state.clinics.filter(c => scheduledShifts(c, date).length);
+    const wd = '週' + WD_NAMES[parseD(date).getDay()];
+    if(!cands.length){ box.textContent = `${wd}沒有排班，請自己選診所`; return; }
+    const now = nowHHMM(), isToday = date === todayStr();
+    const tgt = shiftManual ? curShift : '';
+    let pool = cands;
+    const want = c => isToday && !shiftManual ? classifyShift(c, now) : tgt;
+    const hit = cands.filter(c => { const w = want(c); return w && scheduledShifts(c, date).includes(w); });
+    if(hit.length) pool = hit;
+    const cur = sel.value;
+    const pick = pool.find(c => c.id === cur) || pool[0];
+    if(pick && pick.id !== cur){
+      sel.value = pick.id; applyClinicDefaults(); renderRecent();
+      if(typeof renderGoalStrip === 'function') renderGoalStrip();
+    }
+    const sh = scheduledShifts(pick, date).map(k => SHIFTS[k]).join('・');
+    box.textContent = `📅 依班表自動選：${pick.name}（${wd} ${sh}）`;
+  }
+  $('#clinicAuto').addEventListener('click', e => { if(e.target.closest('#clinicAutoBtn')){ clinicManual = false; autoShift(); } });
   function autoShift(){
+    autoClinic();
     if(shiftManual) return;
     const c = clinicById($('#entryClinic').value);
     curShift = c ? classifyShift(c, nowHHMM()) : '';
@@ -1717,8 +1753,10 @@ details.filt>*:last-child{margin-bottom:10px;}
   $('#shiftRow').addEventListener('click', e => {
     const b = e.target.closest('button[data-sh]'); if(!b) return;
     if(shiftManual && curShift === b.dataset.sh){ shiftManual = false; autoShift(); return; }
-    curShift = b.dataset.sh; shiftManual = true; renderShiftRow();
+    curShift = b.dataset.sh; shiftManual = true; autoClinic(); renderShiftRow();
   });
+  $('#insDate').addEventListener('change', () => autoShift());
+  $('#cashDate').addEventListener('change', () => autoShift());
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') autoShift(); });
 
   /* ---- 自我目標（診次／當天） ---- */
@@ -1925,10 +1963,11 @@ details.filt>*:last-child{margin-bottom:10px;}
     if(!$('#insDate').value) $('#insDate').value = todayStr();
     if(!$('#cashDate').value) $('#cashDate').value = todayStr();
     if(!editingInsId && !editingCashId) applyClinicDefaults();
-    if(!editingInsId && !editingCashId){ shiftManual = false; autoShift(); }
+    if(!editingInsId && !editingCashId){ shiftManual = false; clinicManual = false; autoShift(); }
     renderQuick(); renderRecent();
   }
   $('#entryClinic').addEventListener('change', () => {
+    clinicManual = true;
     lsSet('lastClinic', $('#entryClinic').value);
     autoShift(); applyClinicDefaults(); renderRecent();
   });
