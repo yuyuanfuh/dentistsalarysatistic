@@ -676,6 +676,9 @@ body.priv #clInsCommission, body.priv #clPointValue, body.priv #clGeneralCommiss
 body.priv .pay-card input[type=number]:focus, body.priv #clGs:focus, body.priv #clGo:focus, body.priv #clGm:focus, body.priv #clGa:focus, body.priv #clGn:focus{filter:none;}
 body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
 
+.desc-chips{margin:2px 0 8px;}
+.desc-chips{gap:6px; flex-wrap:nowrap;} .desc-chips .chip{min-height:42px; font-size:14px; padding:0 10px; flex:1 1 auto; justify-content:center; white-space:nowrap;}
+
 </style>
 </head>
 <body>
@@ -904,7 +907,10 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
           </div>
           <input type="hidden" id="cashCommission">
           <div class="qtyrow"><div class="qprev"><span>預估收入</span><b class="mono" id="cashPreview">$0</b></div></div>
-          <div class="field"><label for="cashDesc">項目說明</label><input type="text" id="cashDesc" placeholder="例如：植牙、牙冠、活動假牙…"></div>
+          <div class="field"><label for="cashDesc">項目說明</label>
+            <div class="chips desc-chips" id="descChips"></div>
+            <input type="text" id="cashDesc" placeholder="點上面按鈕，或自己輸入…">
+          </div>
           <button type="button" class="btn btn-primary btn-block" id="cashSave">儲存自費紀錄</button>
         </div>
       </div>
@@ -2025,7 +2031,7 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
     if(!$('#cashDate').value) $('#cashDate').value = todayStr();
     if(!editingInsId && !editingCashId) applyClinicDefaults();
     if(!editingInsId && !editingCashId){ shiftManual = false; clinicManual = false; autoShift(); }
-    renderQuick(); renderRecent();
+    renderDescChips(); renderQuick(); renderRecent();
   }
   $('#entryClinic').addEventListener('change', () => {
     clinicManual = true;
@@ -2160,7 +2166,18 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
     $('#insSuggest').style.display = 'none';
     applyClinicDefaults(); updateInsPreview(); renderQuick();
   }
-  function resetCashForm(){ $('#cashAmount').value = ''; $('#cashDesc').value = ''; updateCashPreview(); }
+  const DESC_PRESETS = ['牙冠', '膠原蛋白', '美白噴砂', '自費健保'];
+  function renderDescChips(){
+    const cur = $('#cashDesc').value.trim();
+    $('#descChips').innerHTML = DESC_PRESETS.map(d => `<button type="button" class="chip ${d === cur ? 'active' : ''}" data-desc="${esc(d)}">${esc(d)}</button>`).join('');
+  }
+  $('#descChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-desc]'); if(!b) return;
+    const inp = $('#cashDesc'); inp.value = inp.value.trim() === b.dataset.desc ? '' : b.dataset.desc;   // 再點一次取消
+    renderDescChips();
+  });
+  $('#cashDesc').addEventListener('input', renderDescChips);
+  function resetCashForm(){ $('#cashAmount').value = ''; $('#cashDesc').value = ''; updateCashPreview(); renderDescChips(); }
   $('#cancelEdit').addEventListener('click', () => {
     editingInsId = null; editingCashId = null; setEditing(false); resetInsForm(); resetCashForm(); setEntryType('insurance'); shiftManual = false; autoShift(); renderQuick();
   });
@@ -2278,7 +2295,7 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
         $('#entryClinic').value = rec.clinicId;
         $('#cashAmountLabel').textContent = rec.type === 'high' ? '高自費金額' : '一般自費金額';
         $('#cashDate').value = rec.date; $('#cashAmount').value = rec.amount;
-        $('#cashCommission').value = rec.commission; $('#cashDesc').value = rec.desc || '';
+        $('#cashCommission').value = rec.commission; $('#cashDesc').value = rec.desc || ''; renderDescChips();
         updateCashPreview();
       }
     }
