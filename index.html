@@ -661,6 +661,21 @@ details.filt>*:last-child{margin-bottom:10px;}
 .xp.s4 .xp-head span:first-child{color:#b07a00;}
 @media (prefers-reduced-motion:reduce){.xp-fill::after,.xp.s4 .xp-fill{animation:none;}}
 
+/* v4.5 privacy mode */
+.top-inner{position:relative;}
+.priv-btn{display:inline-flex; align-items:center; gap:6px; margin-left:auto; border:1px solid var(--line); background:#fff; color:var(--ink-soft); border-radius:999px; padding:0 12px; min-height:38px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit;}
+.priv-btn .pv-off{display:none;}
+.priv-btn.on{background:#1b2724; color:#fff; border-color:#1b2724;}
+.priv-btn.on .pv-on{display:none;} .priv-btn.on .pv-off{display:block;}
+/* 手機：同步徽章在右上角，隱私鍵收成圓形圖示放在它左邊；平板以上側邊欄：圖示置中 */
+.priv-btn{width:38px; padding:0; justify-content:center; margin-right:100px;}
+.priv-btn .pv-t{display:none;}
+@media (min-width:768px){ .top-inner{flex-direction:column !important; gap:10px;} .priv-btn{margin:0 auto;} }
+body.priv .pay-card input[type=number], body.priv #clGs, body.priv #clGo, body.priv #clGm, body.priv #clGa, body.priv #clGn,
+body.priv #clInsCommission, body.priv #clPointValue, body.priv #clGeneralCommission, body.priv #clHighCommission{filter:blur(6px);}
+body.priv .pay-card input[type=number]:focus, body.priv #clGs:focus, body.priv #clGo:focus, body.priv #clGm:focus, body.priv #clGa:focus, body.priv #clGn:focus{filter:none;}
+body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
+
 </style>
 </head>
 <body>
@@ -673,6 +688,11 @@ details.filt>*:last-child{margin-bottom:10px;}
         <span class="sub">DENTAL CLAIM LEDGER</span>
       </div>
     </div>
+    <button type="button" class="priv-btn" id="privBtn" aria-pressed="false" aria-label="隱藏或顯示金額">
+      <svg class="pv-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      <svg class="pv-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10.7 10.7 0 0 1 12 4c7 0 11 7 11 7a19.9 19.9 0 0 1-3.2 4.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>
+      <span class="pv-t">隱藏金額</span>
+    </button>
   </div>
   <div class="wrap">
     <nav class="tabs" aria-label="主選單">
@@ -1360,7 +1380,13 @@ details.filt>*:last-child{margin-bottom:10px;}
   const $  = sel => document.querySelector(sel);
   const $$ = sel => Array.from(document.querySelectorAll(sel));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+  /* 隱私模式：像銀行 App 的「隱藏餘額」，畫面上所有金額、點數、點值、抽成都以 ＊ 取代 */
+  let privacy = false;
+  try { privacy = localStorage.getItem('dental_ledger:privacy') === '1'; } catch(e){}
+  const MASK = '＊＊＊＊';
+  const fmt = n => privacy ? '$' + MASK : '$' + Math.round(n).toLocaleString('en-US');
+  const numP = n => privacy ? MASK : Number(n).toLocaleString('en-US');
+  const rateP = v => privacy ? '＊＊' : v;
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;   // 本地日期（避免 UTC 日期差一天）
   const todayStr = () => ymd(new Date());
@@ -1691,6 +1717,17 @@ details.filt>*:last-child{margin-bottom:10px;}
   }
   $('#goAddClinic').addEventListener('click', () => goTo('clinics'));
 
+  function applyPrivacy(){
+    document.body.classList.toggle('priv', privacy);
+    const bt = $('#privBtn'); if(bt){ bt.classList.toggle('on', privacy); bt.setAttribute('aria-pressed', privacy ? 'true' : 'false'); bt.querySelector('.pv-t').textContent = privacy ? '金額已隱藏' : '隱藏金額'; }
+  }
+  function setPrivacy(on){
+    privacy = on; try { localStorage.setItem('dental_ledger:privacy', on ? '1' : '0'); } catch(e){}
+    applyPrivacy(); renderAll();
+    if(typeof updateInsPreview === 'function'){ updateInsPreview(); updateCashPreview(); }
+    if(typeof renderShiftRow === 'function') renderShiftRow();
+  }
+  $('#privBtn').addEventListener('click', () => setPrivacy(!privacy));
   function renderAll(){
     renderDash(); renderCodes(); renderClinics(); refreshClinicOptions(); renderQuick(); renderRecent(); renderCloudForm(); renderPay();
   }
@@ -2187,7 +2224,7 @@ details.filt>*:last-child{margin-bottom:10px;}
       return `<div class="entry-row" data-kind="ins" data-id="${esc(e.id)}">
         <div class="entry-main">
           <div class="name">${dot}<span class="badge ${cat.cls}">${cat.label}</span> ${esc(e.code)} ${esc(e.name)}</div>
-          <div class="meta">${esc(e.date)}${shiftTag(e)} · ${esc(e.qty)}件 × ${esc(e.points)}點 × ${esc(e.pointValue)} · 抽成${esc(e.commission)}%${e.note ? ' · ' + esc(e.note) : ''}</div>
+          <div class="meta">${esc(e.date)}${shiftTag(e)} · ${esc(e.qty)}件${privacy ? '' : ` × ${esc(e.points)}點 × ${esc(e.pointValue)} · 抽成${esc(e.commission)}%`}${e.note ? ' · ' + esc(e.note) : ''}</div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;"><div class="entry-amt">${fmt(incomeOfIns(e))}</div>${acts}</div>
       </div>`;
@@ -2195,7 +2232,7 @@ details.filt>*:last-child{margin-bottom:10px;}
     return `<div class="entry-row" data-kind="cash" data-id="${esc(e.id)}">
       <div class="entry-main">
         <div class="name">${dot}<span class="badge other">${e.type === 'high' ? '高自費' : '一般自費'}</span> ${esc(e.desc) || '（未填說明）'}</div>
-        <div class="meta">${esc(e.date)}${shiftTag(e)} · 金額${Number(e.amount).toLocaleString()} · 抽成${esc(e.commission)}%</div>
+        <div class="meta">${esc(e.date)}${shiftTag(e)} · ${privacy ? '' : `金額${Number(e.amount).toLocaleString()} · 抽成${esc(e.commission)}%`}</div>
       </div>
       <div style="display:flex; align-items:center; gap:8px;"><div class="entry-amt">${fmt(incomeOfCash(e))}</div>${acts}</div>
     </div>`;
@@ -2342,7 +2379,7 @@ details.filt>*:last-child{margin-bottom:10px;}
       const bar = shiftMetric === 'all'
         ? `<div class="shbar"><div class="split" style="width:${pct}%;"><span style="flex:${x.iInc};background:var(--teal);"></span><span style="flex:${x.cInc};background:var(--amber);"></span></div></div>`
         : `<div class="shbar"><div style="width:${pct}%; background:var(--${shiftMetric === 'cash' ? 'amber' : shiftMetric === 'ins' ? 'teal' : SHIFT_COLOR[k]});"></div></div>`;
-      const pts = shiftMetric === 'cash' ? '' : `${x.pts.toLocaleString()} 點 ・ `;
+      const pts = shiftMetric === 'cash' ? '' : `${numP(x.pts)} 點 ・ `;
       return `<div class="shift-row ${k === currentShiftFilter ? 'on' : ''}" data-shift="${k}" role="button" tabindex="0">
         <div class="flex-between"><span><span class="shtag sh-${k}">${k === 'x' ? '未分診' : SHIFTS[k]}</span>${tags}</span><b class="mono">${fmt(v.inc)}</b></div>
         ${bar}
@@ -2382,14 +2419,14 @@ details.filt>*:last-child{margin-bottom:10px;}
       }
       cum += f;
     });
-    const center = isPts ? total.toLocaleString() : fmt(total);
+    const center = isPts ? numP(total) : fmt(total);
     return { pcts, svg: `<svg viewBox="0 0 120 120" class="pie ${cls || ''}" role="img" aria-label="分類佔比圓餅圖">${segs}${labels}<text x="60" y="56" text-anchor="middle" class="pie-c1">${center}</text><text x="60" y="71" text-anchor="middle" class="pie-c2">${isPts ? '點' : '預估收入'}</text></svg>` };
   }
   function pieLegend(pcts, vals, catPts, catInc){
     return Object.keys(CATS).map((k, i) => `<div class="pie-row ${vals[i] ? '' : 'zero'}">
         <span class="pie-dot" style="background:var(--${CAT_COLOR[k]});"></span><span class="pie-name">${CATS[k].label}</span>
         <b class="pie-p">${pcts[i]}%</b>
-        <span class="pie-v mono">${catPts[k].toLocaleString()} 點・${fmt(catInc[k])}</span></div>`).join('');
+        <span class="pie-v mono">${numP(catPts[k])} 點・${fmt(catInc[k])}</span></div>`).join('');
   }
   function renderCatPie(){
     const keys = Object.keys(CATS), isPts = catMetric === 'pts';
@@ -2461,7 +2498,7 @@ details.filt>*:last-child{margin-bottom:10px;}
   if(!TR_RANGE.some(x => x[0] === trRange)) trRange = '3';
   if(!['all','m','a','n'].includes(trShift)) trShift = 'all';
   const SH_ORDER = { m:0, a:1, n:2, x:3 };
-  const axisFmt = v => Math.round(v).toLocaleString('en-US');
+  const axisFmt = v => privacy ? '＊＊' : Math.round(v).toLocaleString('en-US');
   function niceMax(v){
     if(v <= 0) return 100;
     const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
@@ -2527,7 +2564,7 @@ details.filt>*:last-child{margin-bottom:10px;}
     sel('#trShiftSel', [['all', '全部診次'], ['m', '早診'], ['a', '午診'], ['n', '晚診']], trShift);
     sel('#trClinicSel', [['all', '全部診所'], ...state.clinics.map(c => [c.id, c.name])], trClinic);
     sel('#trRangeSel', TR_RANGE, trRange);
-    const list = trBuckets(), isPts = trMetric === 'pts', unit = v => isPts ? Math.round(v).toLocaleString('en-US') + ' 點' : fmt(v);
+    const list = trBuckets(), isPts = trMetric === 'pts', unit = v => isPts ? numP(Math.round(v)) + ' 點' : fmt(v);
     const ax = $('#trAxis'), ch = $('#trChart');
     if(!list.length){ ax.innerHTML = ''; ch.innerHTML = '<div class="empty-state">這段期間沒有紀錄</div>'; $('#trSum').innerHTML = ''; $('#trLegend').innerHTML = ''; $('#trDetail').innerHTML = ''; $('#trHint').textContent = ''; return; }
     const vals = list.map(o => trVal(o, trMetric));
@@ -2651,7 +2688,7 @@ details.filt>*:last-child{margin-bottom:10px;}
     $('#sumGeneral').textContent = fmt(general);
     $('#sumHigh').textContent = fmt(high);
     $('#sumTotal').textContent = fmt(insIncome + general + high);
-    $('#pointsHint').textContent = `本期健保申報總點值：${totalPoints.toLocaleString()} 點，共 ${ins.length} 筆申報`;
+    $('#pointsHint').textContent = `本期健保申報總點值：${numP(totalPoints)} 點，共 ${ins.length} 筆申報`;
 
     const bk = $('#clinicBreakdownCard');
     if(currentClinicFilter === 'all' && state.clinics.length > 1){
@@ -2846,10 +2883,10 @@ details.filt>*:last-child{margin-bottom:10px;}
           </div>
         </div>
         <div class="rates">
-          <div>健保抽成：<b>${esc(c.insCommission)}%</b></div>
-          <div>健保點值：<b>${esc(c.pointValue)}</b></div>
-          <div>一般自費抽成：<b>${esc(c.generalCommission)}%</b></div>
-          <div>高自費抽成：<b>${esc(c.highCommission)}%</b></div>
+          <div>健保抽成：<b>${rateP(esc(c.insCommission))}%</b></div>
+          <div>健保點值：<b>${rateP(esc(c.pointValue))}</b></div>
+          <div>一般自費抽成：<b>${rateP(esc(c.generalCommission))}%</b></div>
+          <div>高自費抽成：<b>${rateP(esc(c.highCommission))}%</b></div>
         </div>
         <div class="hint" style="margin-top:8px;">${esc(shiftText(c))}</div>${hasSchedule(c) ? `<div class="hint" style="margin-top:4px;">班表：${esc(scheduleText(c))}</div>` : ''}${hasGoals(c) ? `<div class="hint" style="margin-top:4px;">目標：${esc(goalSummary(c))}</div>` : ''}
       </div>`).join('');
@@ -3277,6 +3314,7 @@ details.filt>*:last-child{margin-bottom:10px;}
     persistLocal();
     try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
     refreshClinicOptions();
+    applyPrivacy();
     renderAll();
     setBadge(cloudOn() ? 'ok' : 'off');
     if(msg) toast(msg);
