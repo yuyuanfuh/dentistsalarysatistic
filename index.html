@@ -644,6 +644,23 @@ details.filt>*:last-child{margin-bottom:10px;}
 .clinic-auto:empty{display:none;}
 .linkbtn{border:0; background:none; color:var(--teal); font-weight:700; font-size:inherit; text-decoration:underline; padding:4px 2px; cursor:pointer;}
 
+/* v4.4 game-style XP bar */
+.xp{margin:6px 0 4px;}
+.xp-head{display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:4px;}
+.xp-track{position:relative; height:28px; border-radius:999px; background:linear-gradient(#1b2724,#2a3a35); border:2px solid #14201c; box-shadow:inset 0 3px 6px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.7); overflow:hidden;}
+.xp-fill{overflow:hidden; position:absolute; left:0; top:0; bottom:0; border-radius:999px; min-width:0; transition:width 1s cubic-bezier(.2,.8,.2,1); background:linear-gradient(90deg,#1f9d8a,#5fe0b8); box-shadow:0 0 12px rgba(95,224,184,.55);}
+.xp-fill::before{content:''; position:absolute; left:6px; right:6px; top:3px; height:38%; border-radius:999px; background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0));}
+.xp-fill::after{content:''; position:absolute; top:0; bottom:0; width:38px; left:-50px; background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent); animation:xpshine 2.6s ease-in-out infinite;}
+@keyframes xpshine{0%{left:-50px;} 60%,100%{left:110%;}}
+.xp-track i{position:absolute; top:0; bottom:0; width:2px; background:rgba(255,255,255,.18); z-index:1;}
+.xp-pct{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; z-index:2; font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:800; color:#fff; letter-spacing:.5px; text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 6px rgba(0,0,0,.5);}
+.xp.s2 .xp-fill{background:linear-gradient(90deg,#2e9d4f,#9be36a); box-shadow:0 0 12px rgba(155,227,106,.55);}
+.xp.s3 .xp-fill{background:linear-gradient(90deg,#f08a24,#ffd24d); box-shadow:0 0 14px rgba(255,190,60,.7);}
+.xp.s4 .xp-fill{background:linear-gradient(90deg,#ffb300,#fff176,#ffb300); background-size:200% 100%; animation:xpgold 2s linear infinite; box-shadow:0 0 18px rgba(255,214,60,.9);}
+@keyframes xpgold{to{background-position:-200% 0;}}
+.xp.s4 .xp-head span:first-child{color:#b07a00;}
+@media (prefers-reduced-motion:reduce){.xp-fill::after,.xp.s4 .xp-fill{animation:none;}}
+
 </style>
 </head>
 <body>
@@ -1907,6 +1924,13 @@ details.filt>*:last-child{margin-bottom:10px;}
     else toast((editing ? '已更新紀錄' : baseMsg) + (fb.nudge ? '・' + fb.nudge : ''));
   }
   $('#goalMetric').addEventListener('click', e => { const b = e.target.closest('[data-gm]'); if(!b) return; goalMetric = b.dataset.gm; lsSet('goalMetric', goalMetric); renderGoalCard(); });
+  // 遊戲風經驗值條（本月目標）
+  function xpBar(v, g){
+    const raw = g > 0 ? v / g * 100 : 0, pct = Math.max(0, Math.min(100, raw)), shown = Math.floor(raw);
+    const st = raw >= 100 ? ['s4', '👑 目標達成！'] : raw >= 80 ? ['s3', '🔥 快達標了'] : raw >= 40 ? ['s2', '⚔️ 衝刺中'] : ['s1', '🌱 累積中'];
+    return `<div class="xp ${st[0]}"><div class="xp-head"><span>${st[1]}</span><span>${raw >= 100 ? '超過 ' + (shown - 100) + '%' : '還差 ' + (100 - shown) + '%'}</span></div>
+      <div class="xp-track"><div class="xp-fill" style="width:${pct}%"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><b class="xp-pct">${shown}%</b></div></div>`;
+  }
   function renderGoalCard(){
     const card = $('#goalCard'), t = todayStr();
     const cl = state.clinics.filter(c => hasGoals(c) && (currentClinicFilter === 'all' || c.id === currentClinicFilter));
@@ -1930,7 +1954,7 @@ details.filt>*:last-child{margin-bottom:10px;}
           const now = new Date(), left = useWork ? workdaysLeft(c, t) : new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1, unit = useWork ? '個上班日' : '天（含今天）', per = useWork ? '每個上班日' : '每天';
           extra = hit ? `<div class="hint">已超過目標 ${fmt(v - g)}，辛苦了！</div>` : `<div class="hint">還差 ${fmt(g - v)}${left > 0 ? `・剩 ${left} ${unit}・平均${per} ${fmt((g - v) / left)}` : ''}</div>`;
         }
-        return `<div class="goal-row ${hit ? 'hit' : ''}"><div class="flex-between"><span class="gname">${esc(goalLabel(k))}${auto ? `<span class="hint">${auto}</span>` : ''}${hit ? ' ✓' : ''}</span><span class="mono">${fmt(v)} <span class="hint">／ ${fmt(g)}</span></span></div><div class="shbar"><div style="width:${pct}%; background:${hit ? 'var(--money,#2e7d5b)' : 'var(--teal)'};"></div></div>${extra}</div>`;
+        return `<div class="goal-row ${hit ? 'hit' : ''}"><div class="flex-between"><span class="gname">${esc(goalLabel(k))}${auto ? `<span class="hint">${auto}</span>` : ''}${hit ? ' ✓' : ''}</span><span class="mono">${fmt(v)} <span class="hint">／ ${fmt(g)}</span></span></div>${k === 'mo' ? xpBar(v, g) : `<div class="shbar"><div style="width:${pct}%; background:${hit ? 'var(--money,#2e7d5b)' : 'var(--teal)'};"></div></div>`}${extra}</div>`;
       }).join('');
       const noWork = hasSchedule(c) && !scheduledShifts(c, t).length && !dayGoalParts(c, t).length && !rawGoal(c, 'd') ? '<div class="hint" style="margin-bottom:8px;">今天沒有排班 🌿</div>' : '';
       return `<div class="goal-clinic">${cl.length > 1 ? `<div class="hint" style="margin-bottom:6px;"><span class="dot" style="background:${esc(c.color)};"></span> ${esc(c.name)}</div>` : ''}${noWork}${rows}</div>`;
