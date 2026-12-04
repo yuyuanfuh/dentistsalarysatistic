@@ -2533,7 +2533,7 @@ details.filt>*:last-child{margin-bottom:10px;}
     const lab = o => trGran === 'month' ? o.full : trGran === 'shift' ? o.l1 + ' ' + o.l2 + '診' : o.l1 + o.l2;
     const schedCard = schedN ? `<div><span>${SHIFTS[trShift]}有人／排班</span><b>${schedHit}／${schedN} 診</b><em>${Math.round(schedHit / schedN * 100)}% 有紀錄</em></div>` : '';
     const unitLab = { shift:'每診', day:'每天', week:'每週', month:'每月' }[trGran];
-    $('#trSum').innerHTML = schedCard + `<div><span>合計</span><b>${unit(sum)}</b></div><div><span>${unitLab}平均</span><b>${unit(avg)}</b></div><div><span>最高</span><b>${unit(mx)}</b><em>${esc(lab(mxO))}</em></div><div><span>最低${trGran === 'week' || trGran === 'month' ? '（有紀錄）' : ''}</span><b>${unit(mn)}</b><em>${mnO ? esc(lab(mnO)) : ''}</em></div>${cmpHtml}`;
+    $('#trSum').innerHTML = `<div><span>合計</span><b>${unit(sum)}</b></div><div><span>${unitLab}平均</span><b>${unit(avg)}</b></div><div><span>最高</span><b>${unit(mx)}</b><em>${esc(lab(mxO))}</em></div><div><span>最低${trGran === 'week' || trGran === 'month' ? '（有紀錄）' : ''}</span><b>${unit(mn)}</b><em>${mnO ? esc(lab(mnO)) : ''}</em></div>${cmpHtml}`;
     // 繪圖
     const H = 210, top = 14, bot = trGran === 'shift' ? 40 : 30, ph = H - top - bot, M = niceMax(mx * 1.05);
     const avail = Math.max(220, ($('#trScroll').clientWidth || 300));
