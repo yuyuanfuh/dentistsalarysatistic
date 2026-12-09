@@ -721,6 +721,60 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
 #salaryCard .stat:not(.total) .medal{width:30px; height:30px; right:10px; top:9px;}
 #salaryCard .stat:not(.total) .medal b{inset:3.5px; font-size:12px;}
 
+/* ===== v5.3 薪資結算：暖色系＋排位獎章 ===== */
+#salaryCard{--w-ink:#5a3a22; --w-soft:#8a6a4a;}
+#salaryCard .stat:not(.total){background:linear-gradient(160deg,#fffaf1,#ffeed6); border-color:rgba(196,128,56,.30); box-shadow:0 1px 0 rgba(255,255,255,.95) inset, 0 2px 6px rgba(150,90,30,.10);}
+#salaryCard .stat.money{background:linear-gradient(160deg,#fff5e4,#ffe0b4); border-color:rgba(214,120,40,.45);}
+#salaryCard .stat .label{color:var(--w-soft);}
+#salaryCard .stat:not(.total) .value{color:var(--w-ink);}
+#salaryCard .stat.money .value{color:#c2560c;}
+#salaryCard .stat:not(.total)::after{background:linear-gradient(90deg,transparent,rgba(255,250,235,.9),transparent);}
+.mi-ins s{background:conic-gradient(#fff0e0,#ff9a5c,#fff0e0,#c2540f,#fff0e0);} .mi-ins b{background:radial-gradient(circle at 35% 28%,#ffb98a,#e8672a 72%);}
+.mi-gen s{background:conic-gradient(#fff4ee,#e0a58f,#fff4ee,#a8695a,#fff4ee);} .mi-gen b{background:radial-gradient(circle at 35% 28%,#f6cdbd,#c9806d 72%);}
+/* 總所得排位牌 */
+#salaryCard .stat.rank{display:flex; align-items:center; gap:14px; padding:16px 16px 20px 14px; border:2px solid #d79a5b; background:linear-gradient(160deg,#5b3a24,#2e1c11); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18), inset 0 2px 10px rgba(0,0,0,.45), 0 3px 12px rgba(120,70,20,.28); transition:border-color .4s, background .4s;}
+#salaryCard .stat.rank .rk-body{flex:1; min-width:0; position:relative; z-index:2;}
+#salaryCard .stat.rank .label{color:#f0d8bd;} #salaryCard .stat.rank .value{color:#fff; text-shadow:0 0 14px rgba(255,200,110,.45);}
+.rk-emblem{flex:0 0 68px; width:68px; height:72px; position:relative; z-index:2; filter:drop-shadow(0 3px 5px rgba(0,0,0,.5));}
+.rk-emblem svg{width:100%; height:100%; display:block; overflow:visible;}
+.rk-tag{display:inline-block; font-size:12px; font-weight:800; letter-spacing:1.5px; color:#2a1a0c; background:linear-gradient(180deg,#ffe9b8,#e9b25f); border-radius:999px; padding:2px 11px; margin-bottom:5px; box-shadow:0 1px 0 rgba(255,255,255,.5) inset, 0 1px 3px rgba(0,0,0,.35);}
+.rk-next{font-size:12px; color:#e8cfae; margin-top:4px;}
+.rk-track{height:8px; border-radius:999px; background:rgba(0,0,0,.4); margin-top:6px; overflow:hidden; box-shadow:inset 0 1px 3px rgba(0,0,0,.6);}
+.rk-track>div{height:100%; border-radius:999px; background:linear-gradient(90deg,#ffb04d,#ffe27a); box-shadow:0 0 8px rgba(255,200,90,.6); transition:width 1s cubic-bezier(.2,.8,.2,1); position:relative;}
+.rk-track>div::after{content:''; position:absolute; left:0; right:0; top:0; height:45%; background:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,0));}
+#salaryCard .stat.rank .flow{background:linear-gradient(90deg,#d97a2b,#ffd27a,#d97a2b); background-size:200% 100%; box-shadow:0 -2px 10px rgba(255,170,70,.45);}
+#salaryCard .stat.rank[data-tier=hidden]{background:linear-gradient(160deg,#5b3a24,#2e1c11);}
+.stat.rank .sp{position:absolute; color:#fff; font-size:13px; opacity:0; pointer-events:none; z-index:3; text-shadow:0 0 6px #fff;}
+.stat.rank .s1{left:16px; top:12px;} .stat.rank .s2{right:22px; top:16px; font-size:10px;} .stat.rank .s3{right:46%; bottom:14px; font-size:11px;}
+/* 各階配色 */
+#salaryCard .stat.rank[data-tier=bronze]{border-color:#e39a55; background:linear-gradient(160deg,#6a3d1d,#35200f);}
+#salaryCard .stat.rank[data-tier=silver]{border-color:#dde5ea; background:linear-gradient(160deg,#56626c,#262e35);}
+#salaryCard .stat.rank[data-tier=silver] .rk-tag{background:linear-gradient(180deg,#ffffff,#b9c5cd); color:#1d262d;}
+#salaryCard .stat.rank[data-tier=silver] .label,#salaryCard .stat.rank[data-tier=silver] .rk-next{color:#d3dde3;}
+#salaryCard .stat.rank[data-tier=silver] .flow{background:linear-gradient(90deg,#8e9aa3,#ffffff,#8e9aa3); background-size:200% 100%;}
+#salaryCard .stat.rank[data-tier=silver] .rk-track>div{background:linear-gradient(90deg,#aebbc4,#ffffff);}
+#salaryCard .stat.rank[data-tier=gold]{border-color:#ffd25e; background:linear-gradient(160deg,#7a5410,#38250a); box-shadow:inset 0 0 0 1px rgba(255,235,160,.35), inset 0 2px 10px rgba(0,0,0,.4), 0 3px 16px rgba(240,180,40,.45);}
+#salaryCard .stat.rank[data-tier=gold] .flow{background:linear-gradient(90deg,#d99a12,#fff0a0,#d99a12); background-size:200% 100%;}
+#salaryCard .stat.rank[data-tier=platinum]{border-color:#a9eefa; background:linear-gradient(160deg,#1f5a69,#0d2a33); box-shadow:inset 0 0 0 1px rgba(200,250,255,.35), inset 0 2px 10px rgba(0,0,0,.4), 0 3px 16px rgba(110,220,240,.45);}
+#salaryCard .stat.rank[data-tier=platinum] .rk-tag{background:linear-gradient(180deg,#f2fdff,#8fdcee); color:#0d3340;}
+#salaryCard .stat.rank[data-tier=platinum] .label,#salaryCard .stat.rank[data-tier=platinum] .rk-next{color:#c8f1f8;}
+#salaryCard .stat.rank[data-tier=platinum] .flow{background:linear-gradient(90deg,#4fb7d1,#eafcff,#4fb7d1); background-size:200% 100%;}
+#salaryCard .stat.rank[data-tier=platinum] .rk-track>div{background:linear-gradient(90deg,#6fd0e6,#f2fdff);}
+#salaryCard .stat.rank[data-tier=diamond]{border-color:#9fe0ff; background:linear-gradient(160deg,#2a2f86,#10143f); box-shadow:inset 0 0 0 1px rgba(210,235,255,.4), inset 0 2px 10px rgba(0,0,0,.4), 0 3px 18px rgba(120,150,255,.55);}
+#salaryCard .stat.rank[data-tier=diamond] .rk-tag{background:linear-gradient(90deg,#d8f4ff,#c9b8ff,#d8f4ff); color:#1b1f66;}
+#salaryCard .stat.rank[data-tier=diamond] .label,#salaryCard .stat.rank[data-tier=diamond] .rk-next{color:#d3dcff;}
+#salaryCard .stat.rank[data-tier=diamond] .flow{background:linear-gradient(90deg,#6ad2ff,#c9a8ff,#ffd6f5,#6ad2ff); background-size:200% 100%;}
+#salaryCard .stat.rank[data-tier=diamond] .rk-track>div{background:linear-gradient(90deg,#7fd8ff,#e3d2ff);}
+#salaryCard .stat.rank[data-tier=platinum] .sp,#salaryCard .stat.rank[data-tier=diamond] .sp,#salaryCard .stat.rank[data-tier=gold] .sp{animation:rktwinkle 2.4s ease-in-out infinite;}
+#salaryCard .stat.rank .s2{animation-delay:.8s !important;} #salaryCard .stat.rank .s3{animation-delay:1.5s !important;}
+#salaryCard .stat.rank[data-tier=diamond] .rk-emblem{animation:rkfloat 3s ease-in-out infinite;}
+@keyframes rktwinkle{0%,100%{opacity:0; transform:scale(.3);} 50%{opacity:.95; transform:scale(1.1);}}
+@keyframes rkfloat{0%,100%{transform:translateY(0);} 50%{transform:translateY(-3px);}}
+#salaryCard .stat.rank.rk-pop .rk-emblem{animation:rkpop .9s cubic-bezier(.2,1.4,.3,1) both;}
+#salaryCard .stat.rank[data-tier=diamond].rk-pop .rk-emblem{animation:rkpop .9s cubic-bezier(.2,1.4,.3,1) both, rkfloat 3s 1s ease-in-out infinite;}
+@keyframes rkpop{0%{transform:scale(.2) rotate(-25deg); opacity:0;} 100%{transform:scale(1) rotate(0); opacity:1;}}
+@media (prefers-reduced-motion:reduce){ #salaryCard .stat.rank .sp,#salaryCard .stat.rank .rk-emblem{animation:none !important;} }
+
 </style>
 </head>
 <body>
@@ -799,10 +853,16 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
             <div class="stat"><i class="medal mi-gen"><s></s><b>自</b></i><div class="label">一般自費收入</div><div class="value mono" id="sumGeneral">$0</div></div>
             <div class="stat"><i class="medal mi-high"><s></s><b>高</b></i><div class="label">高自費收入</div><div class="value mono" id="sumHigh">$0</div></div>
           </div>
-          <div class="stat total" style="margin-top:12px;">
-            <i class="medal mi-gold big"><s></s><b>★</b></i>
-            <div class="label" id="totalLabel">本期預估總所得</div>
-            <div class="value mono" id="sumTotal">$0</div>
+          <div class="stat total rank" id="totalTile" data-tier="none" style="margin-top:12px;">
+            <div class="rk-emblem" id="rankEmblem"></div>
+            <div class="rk-body">
+              <div class="rk-tag" id="rankName">尚未達階</div>
+              <div class="label" id="totalLabel">本期預估總所得</div>
+              <div class="value mono" id="sumTotal">$0</div>
+              <div class="rk-next" id="rankNext"></div>
+              <div class="rk-track"><div id="rankBar"></div></div>
+            </div>
+            <span class="sp s1">✦</span><span class="sp s2">✦</span><span class="sp s3">✦</span>
             <span class="flow"></span>
           </div>
           <div class="hint" id="pointsHint" style="margin-top:10px;"></div>
@@ -2725,6 +2785,56 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
   trSelect('#trRangeSel', v => { trRange = v; trSel = ''; lsSet('trRange', v); });
   $('#trChart').addEventListener('click', e => { const r = e.target.closest('[data-tk]'); if(!r) return; trSel = trSel === r.getAttribute('data-tk') ? '' : r.getAttribute('data-tk'); renderTrend(); });
 
+  /* ===== 本期預估總所得 排位獎章：20萬銅 / 25萬銀 / 30萬金 / 40萬白金 / 50萬鑽石 ===== */
+  const RANKS = [[200000, 'bronze', '銅牌'], [250000, 'silver', '銀牌'], [300000, 'gold', '金牌'], [400000, 'platinum', '白金'], [500000, 'diamond', '鑽石']];
+  const RK_COL = {
+    none:     { f:['#e6dccf', '#b8a995', '#7d6f5e'], c:['#cdbfae', '#a09080'] },
+    bronze:   { f:['#ffd2a1', '#c8782f', '#6b3a15'], c:['#e59a58', '#8f4d1d'] },
+    silver:   { f:['#ffffff', '#c3ced6', '#6f7c86'], c:['#e6edf2', '#93a0a9'] },
+    gold:     { f:['#fff3b0', '#f2b630', '#9a6208'], c:['#ffd75e', '#d58b0c'] },
+    platinum: { f:['#f0fdff', '#9fe3f2', '#3f8da3'], c:['#c9f6ff', '#4fb7d1'] },
+    diamond:  { f:['#ffffff', '#8fdcff', '#6a6df0'], c:['#d8f4ff', '#6ab8ff'] }
+  };
+  function rankSvg(t){
+    const col = RK_COL[t] || RK_COL.none, id = 'rk' + t;
+    const defs = `<defs><linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col.f[0]}"/><stop offset=".5" stop-color="${col.f[1]}"/><stop offset="1" stop-color="${col.f[2]}"/></linearGradient><linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col.c[0]}"/><stop offset="1" stop-color="${col.c[1]}"/></linearGradient></defs>`;
+    const chev = y => `<path d="M21 ${y + 1.6} L32 ${y + 10.6} L43 ${y + 1.6}" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 ${y} L32 ${y + 9} L43 ${y}" fill="none" stroke="#fff8e6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const shieldO = 'M32 2 L59 11 V35 C59 50 47 61 32 66 C17 61 5 50 5 35 V11 Z', shieldI = 'M32 8 L53 15 V35 C53 46 44 55 32 60 C20 55 11 46 11 35 V15 Z';
+    const gloss = '<path d="M13 16 L32 10 L51 16 V25 C40 21 24 21 13 25 Z" fill="rgba(255,255,255,.34)"/>';
+    let inner = '', vb = '0 0 64 68';
+    if(t === 'bronze') inner = chev(26);
+    else if(t === 'silver') inner = chev(21) + chev(32);
+    else if(t === 'gold') inner = chev(17) + chev(28) + chev(39);
+    else if(t === 'platinum'){
+      vb = '-16 0 96 68';
+      const wing = '<path d="M7 16 C-3 11 -13 17 -15 30 C-8 25 -1 26 6 33 Z" fill="url(#rkplatinumf)" stroke="rgba(0,0,0,.25)" stroke-width=".8"/><path d="M6 24 C-2 21 -8 23 -11 29" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.4" stroke-linecap="round"/>';
+      inner = `<g>${wing}</g><g transform="translate(64 0) scale(-1 1)">${wing}</g>` + chev(41) + '<path d="M32 17 L36 28 L47 32 L36 36 L32 47 L28 36 L17 32 L28 28 Z" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width=".8"/>';
+    }
+    if(t === 'diamond'){
+      return `<svg viewBox="-4 0 72 68" aria-hidden="true">${defs}<g><path d="M18 12 H46 L62 28 L32 64 L2 28 Z" fill="url(#rkdiamondf)" stroke="rgba(30,30,120,.35)" stroke-width="1"/>
+        <path d="M18 12 L26 28 H2 Z" fill="#c9eeff"/><path d="M46 12 L38 28 H62 Z" fill="#9fd0ff"/><path d="M18 12 H46 L38 28 H26 Z" fill="#f2fbff"/><path d="M26 28 H38 L32 64 Z" fill="#69b4ff"/><path d="M2 28 H26 L32 64 Z" fill="#7fc4ff"/><path d="M62 28 H38 L32 64 Z" fill="#5a8cf0"/>
+        <path d="M22 15 H36 L31 24 H25 Z" fill="rgba(255,255,255,.75)"/><path d="M18 12 H46 L62 28 L32 64 L2 28 Z" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1"/></g></svg>`;
+    }
+    if(t === 'none') inner = '<rect x="22" y="31" width="20" height="16" rx="3" fill="#8a7a68"/><path d="M26 31 V26 a6 6 0 0 1 12 0 V31" fill="none" stroke="#8a7a68" stroke-width="3.6"/><circle cx="32" cy="39" r="2.4" fill="#e6dccf"/>';
+    return `<svg viewBox="${vb}" aria-hidden="true">${defs}<path d="${shieldO}" fill="url(#${id}f)"/><path d="${shieldI}" fill="url(#${id}c)" stroke="rgba(0,0,0,.22)" stroke-width="1"/>${t === 'none' ? '' : gloss}${inner}</svg>`;
+  }
+  function renderRank(total){
+    const tile = $('#totalTile'); if(!tile) return;
+    let tier = 'none', name = '尚未達階', next = '', pct = 0, idx = -1;
+    if(privacy){ tier = 'hidden'; name = '金額已隱藏'; }
+    else {
+      RANKS.forEach((r, i) => { if(total >= r[0]) idx = i; });
+      tier = idx >= 0 ? RANKS[idx][1] : 'none';
+      name = idx >= 0 ? ({ bronze:'🥉 銅牌', silver:'🥈 銀牌', gold:'🥇 金牌', platinum:'💠 白金', diamond:'💎 鑽石' })[tier] : '尚未達階';
+      const nx = RANKS[idx + 1];
+      if(nx){ const prev = idx >= 0 ? RANKS[idx][0] : 0; pct = Math.max(0, Math.min(100, (total - prev) / (nx[0] - prev) * 100)); next = `下一階 ${nx[2]}（${Math.round(nx[0] / 10000)} 萬）還差 ${fmt(nx[0] - total)}`; }
+      else { pct = 100; next = '已達最高階，太強了！'; }
+    }
+    const sig = tier;
+    if(tile.dataset.tier !== sig || !$('#rankEmblem').firstChild){ tile.dataset.tier = sig; $('#rankEmblem').innerHTML = rankSvg(tier === 'hidden' ? 'none' : tier); tile.classList.remove('rk-pop'); void tile.offsetWidth; if(tier !== 'none' && tier !== 'hidden') tile.classList.add('rk-pop'); }
+    $('#rankName').textContent = name; $('#rankNext').textContent = next; $('#rankBar').style.width = pct + '%';
+    $('#rankBar').parentElement.style.display = next ? '' : 'none';
+  }
   function renderDash(){
     renderClinicChips();
     const r = getRange();
@@ -2758,6 +2868,7 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
     $('#sumGeneral').textContent = fmt(general);
     $('#sumHigh').textContent = fmt(high);
     $('#sumTotal').textContent = fmt(insIncome + general + high);
+    renderRank(insIncome + general + high);
     $('#pointsHint').textContent = `本期健保申報總點值：${numP(totalPoints)} 點，共 ${ins.length} 筆申報`;
 
     const bk = $('#clinicBreakdownCard');
