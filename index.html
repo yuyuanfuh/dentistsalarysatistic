@@ -685,6 +685,7 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
 #trendCard .tr-line{stroke-width:2.8; filter:drop-shadow(0 2px 2px rgba(15,107,92,.2));}
 #trendCard .tr-dot{stroke:#fff; stroke-width:1.6;}
 #trendCard .tr-xtxt{font-size:10px;}
+#trendCard .tr-x2{opacity:1; font-weight:600;} #trendCard .tr-we{fill:#c2560c;}
 #trChart.anim .tr-bar{transform-box:fill-box; transform-origin:50% 100%; animation:trgrow .6s cubic-bezier(.2,.9,.25,1) both; animation-delay:calc(var(--i) * 14ms);}
 #trChart.anim .tr-line{stroke-dasharray:1; stroke-dashoffset:1; animation:trdraw 1s ease-out forwards;}
 #trChart.anim .tr-dot{animation:trpop .4s ease-out both; animation-delay:.45s;}
@@ -2632,12 +2633,12 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
     const ok = e => (!from || e.date >= from) && e.date <= today && (trClinic === 'all' || e.clinicId === trClinic) && (trShift === 'all' || e.shift === trShift);
     const map = new Map();
     const keyOf = e => {
-      if(trGran === 'shift'){ const s = SHIFTS[e.shift] ? e.shift : 'x'; return [`${e.date}|${SH_ORDER[s]}`, `${e.date.slice(5).replace('-', '/')}`, s === 'x' ? '?' : SHIFTS[s][0], `${e.date}（週${WD_NAMES[parseD(e.date).getDay()]}）${s === 'x' ? '未分診' : SHIFTS[s]}`]; }
-      if(trGran === 'day') return [e.date, e.date.slice(5).replace('-', '/'), '', `${e.date}（週${WD_NAMES[parseD(e.date).getDay()]}）`];
+      if(trGran === 'shift'){ const s = SHIFTS[e.shift] ? e.shift : 'x'; return [`${e.date}|${SH_ORDER[s]}`, `${e.date.slice(5).replace('-', '/')}`, s === 'x' ? '?' : SHIFTS[s][0], `${e.date}（週${WD_NAMES[parseD(e.date).getDay()]}）${s === 'x' ? '未分診' : SHIFTS[s]}`, `${WD_NAMES[parseD(e.date).getDay()]}·${s === 'x' ? '?' : SHIFTS[s][0]}`]; }
+      if(trGran === 'day') return [e.date, e.date.slice(5).replace('-', '/'), '', `${e.date}（週${WD_NAMES[parseD(e.date).getDay()]}）`, `週${WD_NAMES[parseD(e.date).getDay()]}`];
       if(trGran === 'week'){ const m = mondayOf(e.date), s = ymd(m), en = ymd(new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6)); return [s, s.slice(5).replace('-', '/'), '週', `${s} ～ ${en}`]; }
       return [e.date.slice(0, 7), e.date.slice(5, 7) + '月', e.date.slice(0, 4), e.date.slice(0, 4) + ' 年 ' + (+e.date.slice(5, 7)) + ' 月'];
     };
-    const get = e => { const [k, l1, l2, full] = keyOf(e); let o = map.get(k); if(!o){ o = { k, l1, l2, full, ins:0, cash:0, pts:0, n:0 }; map.set(k, o); } return o; };
+    const get = e => { const [k, l1, l2, full, x2] = keyOf(e); let o = map.get(k); if(!o){ o = { k, l1, l2, full, x2, we:(trGran === 'day' || trGran === 'shift') && [0, 6].includes(parseD(e.date).getDay()), ins:0, cash:0, pts:0, n:0 }; map.set(k, o); } return o; };
     state.entries.filter(ok).forEach(e => { const o = get(e); o.ins += incomeOfIns(e); o.pts += e.points * e.qty; o.n++; });
     state.cash.filter(ok).forEach(e => { const o = get(e); o.cash += incomeOfCash(e); o.n++; });
     // 只看某一診時，把「有排班但沒有任何紀錄」的診補成 0，才看得出是整陣子沒病人還是只有幾天
@@ -2759,7 +2760,7 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
     const step = bw >= 34 ? 1 : Math.ceil(34 / bw);
     let labs = '', hits = '';
     list.forEach((o, i) => {
-      if(i % step === 0 || i === list.length - 1) labs += `<text x="${cx(i)}" y="${top + ph + 13}" text-anchor="middle" class="tr-xtxt">${esc(o.l1)}</text>${o.l2 ? `<text x="${cx(i)}" y="${top + ph + 26}" text-anchor="middle" class="tr-xtxt tr-x2">${esc(o.l2)}</text>` : ''}`;
+      if(i % step === 0 || i === list.length - 1) labs += `<text x="${cx(i)}" y="${top + ph + 13}" text-anchor="middle" class="tr-xtxt">${esc(o.l1)}</text>${(o.x2 !== undefined ? o.x2 : o.l2) ? `<text x="${cx(i)}" y="${top + ph + 26}" text-anchor="middle" class="tr-xtxt tr-x2${o.we ? ' tr-we' : ''}">${esc(o.x2 !== undefined ? o.x2 : o.l2)}</text>` : ''}`;
       hits += `<rect x="${bw * i}" y="0" width="${bw}" height="${H}" fill="transparent" data-tk="${esc(o.k)}"/>`;
     });
     const avgY = Y(avg);
@@ -2771,7 +2772,7 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
     $('#trLegend').innerHTML = (trMetric === 'all' ? `<span><i style="background:var(--teal)"></i>健保</span><span><i style="background:var(--amber)"></i>自費</span>${trType === 'line' ? '<span><i style="background:var(--tr-tot,#33413C)"></i>合計</span>' : ''}` : '') + `<span><i class="dash"></i>${unitLab}平均 ${unit(avg)}</span>`;
     const so = list.find(o => o.k === trSel);
     $('#trDetail').innerHTML = so ? `<b>${esc(so.full)}</b>　${isPts ? `健保點數 ${unit(so.pts)}` : trMetric === 'all' ? `合計 ${fmt(so.ins + so.cash)}（健保 ${fmt(so.ins)} ・ 自費 ${fmt(so.cash)}）` : unit(trVal(so, trMetric))}　<span class="hint">${so.n} 筆</span>` : '<span class="hint">點一根長條或一個點，可看那一段的詳細數字。</span>';
-    $('#trHint').textContent = ({ shift:'每診：每個有紀錄的「日期＋診次」各一根。', day:'每天：只列有紀錄的日子。', week:'每週：週一到週日為一週，沒有紀錄的週會顯示 0。', month:'每月：沒有紀錄的月份會顯示 0。' })[trGran] + '　虛線為平均（' + (schedN ? '已排班但沒紀錄的診算 0' : '不含 0') + '）。圖太寬時可左右滑動。';
+    $('#trHint').textContent = ({ shift:'每診：每個有紀錄的「日期＋診次」各一根，下方是「星期·診次」（週末標橘色）。', day:'每天：只列有紀錄的日子，日期下方是星期（週末標橘色）。', week:'每週：週一到週日為一週，沒有紀錄的週會顯示 0。', month:'每月：沒有紀錄的月份會顯示 0。' })[trGran] + '　虛線為平均（' + (schedN ? '已排班但沒紀錄的診算 0' : '不含 0') + '）。圖太寬時可左右滑動。';
     const tsig = [trGran, trRange, trClinic, trShift].join();
     if(!renderTrend.scrolled || renderTrend.sig !== tsig){ $('#trScroll').scrollLeft = 99999; renderTrend.scrolled = true; renderTrend.sig = tsig; }
   }
