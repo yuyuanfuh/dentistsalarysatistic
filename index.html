@@ -660,6 +660,29 @@ details.filt>*:last-child{margin-bottom:10px;}
 @keyframes xpgold{to{background-position:-200% 0;}}
 .xp.s4 .xp-head span:first-child{color:#b07a00;}
 @media (prefers-reduced-motion:reduce){.xp-fill::after,.xp.s4 .xp-fill{animation:none;}}
+/* v5.4 超標燃燒：每超出 10% 一格火焰，紅→橙→黃→白熱→藍→紫 */
+.xp.fire .xp-head span:first-child{background:#1b2724; color:var(--fcur); padding:1px 10px; border-radius:999px; text-shadow:0 0 8px var(--fcur); letter-spacing:.5px;}
+.xp.fire .xp-track{border-color:var(--fcur); animation:firepulse 1.6s ease-in-out infinite;}
+@keyframes firepulse{0%,100%{box-shadow:inset 0 3px 6px rgba(0,0,0,.55), 0 0 8px var(--fcur);} 50%{box-shadow:inset 0 3px 6px rgba(0,0,0,.55), 0 0 18px var(--fcur);}}
+.xp-fire{display:grid; grid-template-columns:repeat(10,1fr); gap:2px; height:38px; margin:0 2px -10px; position:relative; z-index:3; pointer-events:none;}
+.fc{position:relative; height:100%;}
+.fc::after{content:''; position:absolute; left:18%; right:18%; bottom:9px; height:3px; border-radius:2px; background:rgba(0,0,0,.13);}
+.fc.on::after{display:none;}
+.fc{filter:drop-shadow(0 0 4px var(--fc));}
+.fc i{position:absolute; bottom:8px; left:50%; --s:1; width:calc(12px + 8px * var(--f)); height:calc(17px + 15px * var(--f)); margin-left:calc(-6px - 4px * var(--f));
+  background:radial-gradient(ellipse 85% 95% at 50% 96%, var(--fc2) 0%, var(--fc2) 18%, var(--fc) 62%, var(--fc) 100%);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 0C13.2 7.5 22.5 11.5 22.5 21C22.5 27.5 18 32 12 32C6 32 1.5 27.5 1.5 21C1.5 15.5 5.5 12.5 7.5 8C8.5 11 10 12 11.2 11C10.2 7 11 3 12 0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 0C13.2 7.5 22.5 11.5 22.5 21C22.5 27.5 18 32 12 32C6 32 1.5 27.5 1.5 21C1.5 15.5 5.5 12.5 7.5 8C8.5 11 10 12 11.2 11C10.2 7 11 3 12 0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  transform-origin:50% 100%; transform:scale(0); opacity:0;}
+.fc.on i{opacity:.97; animation:flick .8s ease-in-out infinite alternate;}
+.fc.on i:nth-child(2){--s:.7; margin-left:calc(-13px - 3px * var(--f)); animation-duration:.62s; animation-delay:-.25s;}
+.fc.on i:nth-child(3){--s:.58; margin-left:calc(3px + 1px * var(--f)); animation-duration:.95s; animation-delay:-.5s;}
+.fc.on i:nth-child(1){--s:1.1; z-index:2;}
+@keyframes flick{0%{transform:scale(calc(var(--s) * .9), calc(var(--s) * .92)) skewX(-4deg);} 50%{transform:scale(calc(var(--s) * 1), calc(var(--s) * 1.08)) skewX(3deg);} 100%{transform:scale(calc(var(--s) * .94), calc(var(--s) * 1.22)) skewX(-2deg);}}
+.xp-fire u{position:absolute; bottom:16px; width:3px; height:3px; border-radius:50%; background:var(--fcur); box-shadow:0 0 5px var(--fcur); opacity:0; animation:ember 1.9s ease-out infinite;}
+.xp-fire u:nth-of-type(1){left:8%;} .xp-fire u:nth-of-type(2){left:24%; animation-delay:.5s;} .xp-fire u:nth-of-type(3){left:41%; animation-delay:1s;} .xp-fire u:nth-of-type(4){left:57%; animation-delay:.3s;} .xp-fire u:nth-of-type(5){left:73%; animation-delay:.8s;} .xp-fire u:nth-of-type(6){left:90%; animation-delay:1.3s;}
+@keyframes ember{0%{transform:translate(0,0) scale(1); opacity:0;} 15%{opacity:1;} 100%{transform:translate(6px,-34px) scale(.3); opacity:0;}}
+@media (prefers-reduced-motion:reduce){.fc.on i,.xp-fire u,.xp.fire .xp-track{animation:none;} .fc.on i{transform:scale(var(--s));} .xp-fire u{display:none;}}
 
 /* v4.5 privacy mode */
 .top-inner{position:relative;}
@@ -2073,10 +2096,20 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
   }
   $('#goalMetric').addEventListener('click', e => { const b = e.target.closest('[data-gm]'); if(!b) return; goalMetric = b.dataset.gm; lsSet('goalMetric', goalMetric); renderGoalCard(); });
   // 遊戲風經驗值條（本月目標）
+  const FIRE_COL = [['#ff2a1a', '#ffb199'], ['#ff4a16', '#ffc09a'], ['#ff7a14', '#ffd29a'], ['#ffa91a', '#ffe6a0'], ['#ffd83a', '#fff7c2'], ['#fff2c4', '#ffffff'], ['#6ec6ff', '#e2f5ff'], ['#3a86ff', '#c9e0ff'], ['#7a5cff', '#d9ceff'], ['#b44dff', '#f0d6ff']];
   function xpBar(v, g){
     const raw = g > 0 ? v / g * 100 : 0, pct = Math.max(0, Math.min(100, raw)), shown = Math.floor(raw);
     const st = raw >= 100 ? ['s4', '👑 目標達成！'] : raw >= 80 ? ['s3', '🔥 快達標了'] : raw >= 40 ? ['s2', '⚔️ 衝刺中'] : ['s1', '🌱 累積中'];
-    return `<div class="xp ${st[0]}"><div class="xp-head"><span>${st[1]}</span><span>${raw >= 100 ? '超過 ' + (shown - 100) + '%' : '還差 ' + (100 - shown) + '%'}</span></div>
+    // 超過 100%：每超出 10% 點亮一格火焰，顏色由紅→橙→黃→白熱→藍→紫逐階升級（最多 10 格 = 200%）
+    let headL = st[1], fire = '', cls = '', sty = '';
+    if(raw > 100){
+      const over = raw - 100, lvl = Math.min(10, Math.ceil(over / 10)), cur = FIRE_COL[lvl - 1];
+      const nm = lvl <= 2 ? '紅焰' : lvl <= 4 ? '橙焰' : lvl === 5 ? '黃焰' : lvl === 6 ? '白熱' : lvl <= 8 ? '藍焰' : '紫焰';
+      headL = `🔥 ON FIRE！${nm} Lv.${lvl}${over >= 100 ? ' MAX' : ''}`;
+      cls = ' fire'; sty = ` style="--fcur:${cur[0]};"`;
+      fire = '<div class="xp-fire">' + FIRE_COL.map((c, i) => { const f = Math.max(0, Math.min(1, (over - i * 10) / 10)); return `<span class="fc ${f > 0 ? 'on' : ''}" style="--fc:${c[0]}; --fc2:${c[1]}; --f:${(0.3 + 0.7 * f).toFixed(2)}"><i></i><i></i><i></i></span>`; }).join('') + (lvl >= 3 ? '<u></u><u></u><u></u><u></u><u></u><u></u>' : '') + '</div>';
+    }
+    return `<div class="xp ${st[0]}${cls}"${sty}><div class="xp-head"><span>${headL}</span><span>${raw >= 100 ? '超過 ' + (shown - 100) + '%' : '還差 ' + (100 - shown) + '%'}</span></div>${fire}
       <div class="xp-track"><div class="xp-fill" style="width:${pct}%"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><b class="xp-pct">${shown}%</b></div></div>`;
   }
   function renderGoalCard(){
