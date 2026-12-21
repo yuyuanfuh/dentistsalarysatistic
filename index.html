@@ -660,29 +660,24 @@ details.filt>*:last-child{margin-bottom:10px;}
 @keyframes xpgold{to{background-position:-200% 0;}}
 .xp.s4 .xp-head span:first-child{color:#b07a00;}
 @media (prefers-reduced-motion:reduce){.xp-fill::after,.xp.s4 .xp-fill{animation:none;}}
-/* v5.4 超標燃燒：每超出 10% 一格火焰，紅→橙→黃→白熱→藍→紫 */
-.xp.fire .xp-head span:first-child{background:#1b2724; color:var(--fcur); padding:1px 10px; border-radius:999px; text-shadow:0 0 8px var(--fcur); letter-spacing:.5px;}
-.xp.fire .xp-track{border-color:var(--fcur); animation:firepulse 1.6s ease-in-out infinite;}
-@keyframes firepulse{0%,100%{box-shadow:inset 0 3px 6px rgba(0,0,0,.55), 0 0 8px var(--fcur);} 50%{box-shadow:inset 0 3px 6px rgba(0,0,0,.55), 0 0 18px var(--fcur);}}
-.xp-fire{display:grid; grid-template-columns:repeat(10,1fr); gap:2px; height:38px; margin:0 2px -10px; position:relative; z-index:3; pointer-events:none;}
-.fc{position:relative; height:100%;}
-.fc::after{content:''; position:absolute; left:18%; right:18%; bottom:9px; height:3px; border-radius:2px; background:rgba(0,0,0,.13);}
-.fc.on::after{display:none;}
-.fc{filter:drop-shadow(0 0 4px var(--fc));}
-.fc i{position:absolute; bottom:8px; left:50%; --s:1; width:calc(12px + 8px * var(--f)); height:calc(17px + 15px * var(--f)); margin-left:calc(-6px - 4px * var(--f));
-  background:radial-gradient(ellipse 85% 95% at 50% 96%, var(--fc2) 0%, var(--fc2) 18%, var(--fc) 62%, var(--fc) 100%);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 0C13.2 7.5 22.5 11.5 22.5 21C22.5 27.5 18 32 12 32C6 32 1.5 27.5 1.5 21C1.5 15.5 5.5 12.5 7.5 8C8.5 11 10 12 11.2 11C10.2 7 11 3 12 0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 0C13.2 7.5 22.5 11.5 22.5 21C22.5 27.5 18 32 12 32C6 32 1.5 27.5 1.5 21C1.5 15.5 5.5 12.5 7.5 8C8.5 11 10 12 11.2 11C10.2 7 11 3 12 0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
-  transform-origin:50% 100%; transform:scale(0); opacity:0;}
-.fc.on i{opacity:.97; animation:flick .8s ease-in-out infinite alternate;}
-.fc.on i:nth-child(2){--s:.7; margin-left:calc(-13px - 3px * var(--f)); animation-duration:.62s; animation-delay:-.25s;}
-.fc.on i:nth-child(3){--s:.58; margin-left:calc(3px + 1px * var(--f)); animation-duration:.95s; animation-delay:-.5s;}
-.fc.on i:nth-child(1){--s:1.1; z-index:2;}
-@keyframes flick{0%{transform:scale(calc(var(--s) * .9), calc(var(--s) * .92)) skewX(-4deg);} 50%{transform:scale(calc(var(--s) * 1), calc(var(--s) * 1.08)) skewX(3deg);} 100%{transform:scale(calc(var(--s) * .94), calc(var(--s) * 1.22)) skewX(-2deg);}}
-.xp-fire u{position:absolute; bottom:16px; width:3px; height:3px; border-radius:50%; background:var(--fcur); box-shadow:0 0 5px var(--fcur); opacity:0; animation:ember 1.9s ease-out infinite;}
-.xp-fire u:nth-of-type(1){left:8%;} .xp-fire u:nth-of-type(2){left:24%; animation-delay:.5s;} .xp-fire u:nth-of-type(3){left:41%; animation-delay:1s;} .xp-fire u:nth-of-type(4){left:57%; animation-delay:.3s;} .xp-fire u:nth-of-type(5){left:73%; animation-delay:.8s;} .xp-fire u:nth-of-type(6){left:90%; animation-delay:1.3s;}
-@keyframes ember{0%{transform:translate(0,0) scale(1); opacity:0;} 15%{opacity:1;} 100%{transform:translate(6px,-34px) scale(.3); opacity:0;}}
-@media (prefers-reduced-motion:reduce){.fc.on i,.xp-fire u,.xp.fire .xp-track{animation:none;} .fc.on i{transform:scale(var(--s));} .xp-fire u{display:none;}}
+/* v5.5 超標燃燒：金屬框光條＋沿光條燃燒的火焰（畫布），顏色紅→藍→紫 */
+.xp.fire{margin:10px -6px 4px; padding:12px 14px 20px; border-radius:16px; background:radial-gradient(110% 130% at 50% 108%, color-mix(in srgb, var(--fcur) 34%, transparent), transparent 62%), linear-gradient(#1c1512,#0e0a09); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 3px 12px rgba(0,0,0,.28); transition:background .6s;}
+.xp.fire .xp-head{margin-bottom:0;}
+.xp.fire .xp-head span:first-child{background:rgba(0,0,0,.45); color:var(--fcur); padding:2px 11px; border-radius:999px; text-shadow:0 0 8px var(--fcur); letter-spacing:.6px; border:1px solid color-mix(in srgb, var(--fcur) 55%, transparent);}
+.xp.fire .xp-head span:last-child{color:#e9d9c6;}
+.xp-fx{position:relative; margin:44px 0 14px; filter:drop-shadow(0 0 7px var(--fcur));}
+.xp-cv{position:absolute; left:-8px; right:-8px; top:-44px; height:calc(100% + 44px + 18px); width:calc(100% + 16px); pointer-events:none; z-index:0;}
+.xp-frame{position:relative; z-index:1; padding:5px 14px; background:linear-gradient(#9aa7b2,#4a555e 40%,#1c2227 60%,#6b7782); clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);}
+.xp-frame .xp-track{border-radius:5px; border:1px solid #0b0f12; height:26px; animation:none; box-shadow:inset 0 3px 7px rgba(0,0,0,.65);}
+.xp-frame .cap{position:absolute; top:50%; width:11px; height:11px; margin-top:-5.5px; border-radius:50%; z-index:3; background:radial-gradient(circle at 35% 30%, #fff, var(--fcur) 55%, #1a0d08); box-shadow:0 0 8px var(--fcur), inset 0 0 2px rgba(0,0,0,.6);}
+.xp-frame .cap.l{left:7px;} .xp-frame .cap.r{right:7px;}
+.xp-frame .xp-fill{border-radius:3px; background:linear-gradient(90deg,#d99a12,#ffd24d,#d99a12); background-size:200% 100%; animation:xpgold 2.4s linear infinite; box-shadow:none;}
+.xp-over{position:absolute; left:0; top:0; bottom:0; z-index:1; overflow:hidden; border-radius:3px; background-size:100% 100%; box-shadow:0 0 14px var(--fcur); transition:width 1s cubic-bezier(.2,.8,.2,1);}
+.xp-over::before{content:''; position:absolute; inset:0; background:repeating-linear-gradient(100deg, rgba(0,0,0,.18) 0 6px, transparent 6px 15px); mix-blend-mode:multiply; opacity:.6;}
+.xp-over::after{content:''; position:absolute; top:0; bottom:0; width:60px; left:-80px; background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent); animation:xpshine 1.7s ease-in-out infinite;}
+.xp-frame .xp-pct{z-index:4; font-size:14px;}
+.xp-frame .xp-track i{z-index:2; background:rgba(0,0,0,.2);}
+@media (prefers-reduced-motion:reduce){.xp-over::after,.xp-frame .xp-fill{animation:none;}}
 
 /* v4.5 privacy mode */
 .top-inner{position:relative;}
@@ -2096,21 +2091,95 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
   }
   $('#goalMetric').addEventListener('click', e => { const b = e.target.closest('[data-gm]'); if(!b) return; goalMetric = b.dataset.gm; lsSet('goalMetric', goalMetric); renderGoalCard(); });
   // 遊戲風經驗值條（本月目標）
+
   const FIRE_COL = [['#ff2a1a', '#ffb199'], ['#ff4a16', '#ffc09a'], ['#ff7a14', '#ffd29a'], ['#ffa91a', '#ffe6a0'], ['#ffd83a', '#fff7c2'], ['#fff2c4', '#ffffff'], ['#6ec6ff', '#e2f5ff'], ['#3a86ff', '#c9e0ff'], ['#7a5cff', '#d9ceff'], ['#b44dff', '#f0d6ff']];
+  /* ===== ON FIRE 火焰引擎：用畫布畫沿光條燃燒的火舌（上下兩側），顏色隨進度紅→藍→紫 ===== */
+  const hex2rgb = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+  const FIRE_RGB = FIRE_COL.map(c => hex2rgb(c[0]));
+  function fireColorAt(frac){            // frac：0~1（光條由左到右），回傳該處火焰顏色
+    const p = Math.max(0, Math.min(9.999, frac * 10)), i = Math.floor(p), t = p - i, a = FIRE_RGB[i], b = FIRE_RGB[Math.min(9, i + 1)];
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+  const mixW = (c, w) => [c[0] + (255 - c[0]) * w, c[1] + (255 - c[1]) * w, c[2] + (255 - c[2]) * w];
+  const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  function drawFire(cv, t, dt){
+    const fx = cv.parentElement, fr = fx.querySelector('.xp-frame'); if(!fr) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), cw = cv.clientWidth, chh = cv.clientHeight;
+    if(!cw || !chh) return;
+    if(cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(chh * dpr)){ cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr); }
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, chh);
+    const over = parseFloat(cv.dataset.over) || 0, lit = Math.min(1, over / 100), lvl = Math.min(10, Math.ceil(over / 10));
+    const offX = 8, offY = 44;                                  // 畫布相對於 .xp-fx 的位移（CSS 對應）
+    const fl = fr.offsetLeft + offX, ft = fr.offsetTop + offY, fw = fr.offsetWidth, fh = fr.offsetHeight;
+    const x0 = fl + 12, x1 = fl + fw - 12, xR = x0 + (x1 - x0) * Math.max(0.02, lit);
+    const hBase = 24 + 28 * (lvl / 10);                         // 越高階火焰越高
+    const tongues = (yEdge, dir, hMul, layers) => {
+      const step = 3.8;
+      for(let L = 0; L < layers; L++){
+        const sc = [1, 0.7, 0.42][L], al = [0.62, 0.8, 0.92][L], wh = [0, 0.22, 0.6][L];
+        ctx.globalCompositeOperation = L === 2 ? 'lighter' : 'source-over';
+        for(let x = x0 + (L * 1.7), k = 0; x <= xR; x += step, k++){
+          const frac = (x - x0) / (x1 - x0), col = fireColorAt(frac);
+          const n = 0.5 + 0.28 * Math.sin(k * 1.73 + t * 9.2 + L * 2.1 + dir) + 0.22 * Math.sin(k * 0.61 - t * 5.3 + L);
+          const front = Math.min(1, (xR - x) / 26), back = Math.min(1, 0.55 + (x - x0) / 18);
+          const h = hBase * hMul * sc * (0.35 + 1.0 * n) * (0.25 + 0.75 * front) * back;
+          if(h < 2) continue;
+          const w = step * 2.6 * (0.7 + 0.5 * sc), sway = Math.sin(t * 5 + k * 0.9) * w * 0.35, cx = x + Math.sin(k * 7.13) * 1.2;
+          const yTip = yEdge - dir * h, g = ctx.createLinearGradient(0, yEdge, 0, yTip);
+          g.addColorStop(0, rgba(mixW(col, wh + 0.12), al));
+          g.addColorStop(0.45, rgba(mixW(col, wh), al * 0.8));
+          g.addColorStop(1, rgba(col, 0));
+          ctx.fillStyle = g; ctx.beginPath();
+          ctx.moveTo(cx - w / 2, yEdge);
+          ctx.quadraticCurveTo(cx - w * 0.38, yEdge - dir * h * 0.55, cx + sway, yTip);
+          ctx.quadraticCurveTo(cx + w * 0.38, yEdge - dir * h * 0.55, cx + w / 2, yEdge);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+    };
+    tongues(ft + 4, 1, 1, 3);                                   // 上緣：主火焰
+    tongues(ft + fh - 4, -1, 0.42, 2);                          // 下緣：較矮的火焰
+    // 火星
+    const P = cv._p || (cv._p = []);
+    if(dt && P.length < 26 && Math.random() < dt * 22 * (0.4 + lit)){ const x = x0 + Math.random() * (xR - x0); P.push({ x, y:ft + 2, vx:(Math.random() - 0.5) * 14, vy:-(24 + Math.random() * 40), life:0, max:0.8 + Math.random() * 0.9, c:fireColorAt((x - x0) / (x1 - x0)) }); }
+    for(let i = P.length - 1; i >= 0; i--){
+      const q = P[i]; q.life += dt || 0; q.x += q.vx * (dt || 0); q.y += q.vy * (dt || 0); q.vy *= 0.985;
+      if(q.life > q.max){ P.splice(i, 1); continue; }
+      const a = 1 - q.life / q.max; ctx.fillStyle = rgba(mixW(q.c, 0.5), a * 0.9); ctx.beginPath(); ctx.arc(q.x, q.y, 1.2 + a * 1.2, 0, 7); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  let fxRaf = 0, fxLast = 0;
+  const fxReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fxTick(ts){
+    const cvs = document.querySelectorAll('canvas.xp-cv');
+    if(!cvs.length || document.hidden){ fxRaf = 0; return; }
+    if(ts - fxLast >= 32){ const dt = Math.min(0.1, (ts - fxLast) / 1000); fxLast = ts; cvs.forEach(c => { if(c.offsetParent) drawFire(c, ts / 1000, dt); }); }
+    fxRaf = requestAnimationFrame(fxTick);
+  }
+  function fxStart(){
+    const cvs = document.querySelectorAll('canvas.xp-cv'); if(!cvs.length) return;
+    if(fxReduce){ cvs.forEach(c => drawFire(c, 1.3, 0)); return; }
+    if(!fxRaf) fxRaf = requestAnimationFrame(fxTick);
+  }
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) fxStart(); });
   function xpBar(v, g){
     const raw = g > 0 ? v / g * 100 : 0, pct = Math.max(0, Math.min(100, raw)), shown = Math.floor(raw);
     const st = raw >= 100 ? ['s4', '👑 目標達成！'] : raw >= 80 ? ['s3', '🔥 快達標了'] : raw >= 40 ? ['s2', '⚔️ 衝刺中'] : ['s1', '🌱 累積中'];
-    // 超過 100%：每超出 10% 點亮一格火焰，顏色由紅→橙→黃→白熱→藍→紫逐階升級（最多 10 格 = 200%）
-    let headL = st[1], fire = '', cls = '', sty = '';
+    // 超過 100%：火焰沿著光條往右燒，每超出 10% 多燒一段，顏色由紅→橙→黃→白熱→藍→紫逐階升級（200% 燒滿）
+    let headL = st[1], cls = '', sty = '', body;
+    const track = `<div class="xp-track"><div class="xp-fill" style="width:${pct}%"></div>@@OVER@@<i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><b class="xp-pct">${shown}%</b></div>`;
     if(raw > 100){
-      const over = raw - 100, lvl = Math.min(10, Math.ceil(over / 10)), cur = FIRE_COL[lvl - 1];
+      const over = Math.min(100, raw - 100), lvl = Math.min(10, Math.ceil((raw - 100) / 10)), n = Math.max(0.0001, over / 10);
       const nm = lvl <= 2 ? '紅焰' : lvl <= 4 ? '橙焰' : lvl === 5 ? '黃焰' : lvl === 6 ? '白熱' : lvl <= 8 ? '藍焰' : '紫焰';
-      headL = `🔥 ON FIRE！${nm} Lv.${lvl}${over >= 100 ? ' MAX' : ''}`;
-      cls = ' fire'; sty = ` style="--fcur:${cur[0]};"`;
-      fire = '<div class="xp-fire">' + FIRE_COL.map((c, i) => { const f = Math.max(0, Math.min(1, (over - i * 10) / 10)); return `<span class="fc ${f > 0 ? 'on' : ''}" style="--fc:${c[0]}; --fc2:${c[1]}; --f:${(0.3 + 0.7 * f).toFixed(2)}"><i></i><i></i><i></i></span>`; }).join('') + (lvl >= 3 ? '<u></u><u></u><u></u><u></u><u></u><u></u>' : '') + '</div>';
-    }
-    return `<div class="xp ${st[0]}${cls}"${sty}><div class="xp-head"><span>${headL}</span><span>${raw >= 100 ? '超過 ' + (shown - 100) + '%' : '還差 ' + (100 - shown) + '%'}</span></div>${fire}
-      <div class="xp-track"><div class="xp-fill" style="width:${pct}%"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><b class="xp-pct">${shown}%</b></div></div>`;
+      headL = `🔥 ON FIRE！${nm} Lv.${lvl}${raw - 100 >= 100 ? ' MAX' : ''}`;
+      cls = ' fire'; sty = ` style="--fcur:${FIRE_COL[lvl - 1][0]};"`;
+      const stops = []; for(let k = 0; k < lvl; k++) stops.push(`${FIRE_COL[k][0]} ${Math.min(100, (k + 0.5) / n * 100).toFixed(1)}%`);
+      if(stops.length === 1) stops.push(stops[0]);
+      const overEl = `<div class="xp-over" style="width:${over}%; background:linear-gradient(90deg,${stops.join(',')});"></div>`;
+      body = `<div class="xp-fx"><canvas class="xp-cv" data-over="${(raw - 100).toFixed(2)}"></canvas><div class="xp-frame"><span class="cap l"></span><span class="cap r"></span>${track.replace('@@OVER@@', overEl)}</div></div>`;
+    } else body = track.replace('@@OVER@@', '');
+    return `<div class="xp ${st[0]}${cls}"${sty}><div class="xp-head"><span>${headL}</span><span>${raw >= 100 ? '超過 ' + Math.floor(raw - 100) + '%' : '還差 ' + (100 - shown) + '%'}</span></div>${body}</div>`;
   }
   function renderGoalCard(){
     const card = $('#goalCard'), t = todayStr();
@@ -2140,6 +2209,7 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
       const noWork = hasSchedule(c) && !scheduledShifts(c, t).length && !dayGoalParts(c, t).length && !rawGoal(c, 'd') ? '<div class="hint" style="margin-bottom:8px;">今天沒有排班 🌿</div>' : '';
       return `<div class="goal-clinic">${cl.length > 1 ? `<div class="hint" style="margin-bottom:6px;"><span class="dot" style="background:${esc(c.color)};"></span> ${esc(c.name)}</div>` : ''}${noWork}${rows}</div>`;
     }).join('');
+    fxStart();
   }
 
   function setEntryType(type){
