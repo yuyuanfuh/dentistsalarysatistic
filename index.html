@@ -661,13 +661,11 @@ details.filt>*:last-child{margin-bottom:10px;}
 .xp.s4 .xp-head span:first-child{color:#b07a00;}
 @media (prefers-reduced-motion:reduce){.xp-fill::after,.xp.s4 .xp-fill{animation:none;}}
 /* v5.5 超標燃燒：金屬框光條＋沿光條燃燒的火焰（畫布），顏色紅→藍→紫 */
-.xp.fire{margin:10px -6px 4px; padding:0 6px 10px; background:none; box-shadow:none;}
+.xp.fire{margin:10px -6px 4px; padding:0 6px 8px; background:none; box-shadow:none;}
 .xp.fire .xp-head{margin-bottom:0;}
-.xp.fire .xp-head span:first-child{display:none;}
-.xp.fire .xp-head{justify-content:flex-end;}
-.xp-fx{position:relative; margin:40px 0 12px; filter:drop-shadow(0 0 7px var(--fcur));}
-.xp-cv{position:absolute; left:-8px; right:-8px; top:-44px; height:calc(100% + 44px + 18px); width:calc(100% + 16px); pointer-events:none; z-index:0;}
-.xp-frame{position:relative; z-index:1; padding:5px 14px; background:linear-gradient(#9aa7b2,#4a555e 40%,#1c2227 60%,#6b7782); clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);}
+.xp-fx{position:relative; margin:40px 0 22px; filter:drop-shadow(0 0 7px var(--fcur));}
+.xp-cv{position:absolute; left:-8px; right:-8px; top:-44px; height:calc(100% + 44px + 30px); width:calc(100% + 16px); pointer-events:none; z-index:0;}
+.xp-frame{position:relative; z-index:1; padding:5px 14px; background:var(--ff); clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);}
 .xp-frame .xp-track{border-radius:5px; border:1px solid #0b0f12; height:26px; animation:none; box-shadow:inset 0 3px 7px rgba(0,0,0,.65);}
 .xp-frame .cap{position:absolute; top:50%; width:11px; height:11px; margin-top:-5.5px; border-radius:50%; z-index:3; background:radial-gradient(circle at 35% 30%, #fff, var(--fcur) 55%, #1a0d08); box-shadow:0 0 8px var(--fcur), inset 0 0 2px rgba(0,0,0,.6);}
 .xp-frame .cap.l{left:7px;} .xp-frame .cap.r{right:7px;}
@@ -794,6 +792,7 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
 @keyframes rkpop{0%{transform:scale(.2) rotate(-25deg); opacity:0;} 100%{transform:scale(1) rotate(0); opacity:1;}}
 @media (prefers-reduced-motion:reduce){ #salaryCard .stat.rank .sp,#salaryCard .stat.rank .rk-emblem{animation:none !important;} }
 
+#fireStyleRow{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; margin:-4px 0 10px; padding-bottom:2px;} #fireStyleRow .chip,#fireStyleRow .hint{flex:none; white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -862,6 +861,7 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
         <div class="card span2" id="goalCard" style="display:none;">
           <h2>目標進度</h2>
           <div class="chips" id="goalMetric" style="margin:2px 0 10px;"></div>
+          <div class="chips" id="fireStyleRow"></div><div id="fireDemo"></div>
           <div id="goalBody"></div>
         </div>
 
@@ -2102,6 +2102,142 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
   }
   const mixW = (c, w) => [c[0] + (255 - c[0]) * w, c[1] + (255 - c[1]) * w, c[2] + (255 - c[2]) * w];
   const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  const rn = k => { const s = Math.sin(k * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const FSTYLES = {
+    fire:{n:'🔥 火焰', acc:'#ff7a14', frame:'linear-gradient(#9aa7b2,#4a555e 40%,#1c2227 60%,#6b7782)', over:null},
+    holy:{n:'✨ 聖光', acc:'#ffd24d', frame:'linear-gradient(#fff3c4,#c9a24a 40%,#7a5a1c 60%,#e8d28a)', over:['#fff3b0','#ffd24d','#fffbe6','#ffd24d']},
+    earth:{n:'🪨 大地', acc:'#e0a030', frame:'linear-gradient(#a0703c,#5a3a1c 45%,#2e1c0e 60%,#7a5530)', over:['#7a4a1a','#e0a030','#8a5a20','#ffcf5a']},
+    frost:{n:'❄️ 寒冰', acc:'#7fd0ff', frame:'linear-gradient(#f2fbff,#9fd4ef 45%,#4f93bd 60%,#d6f0ff)', over:['#8fd8ff','#e8faff','#5ab6ea','#e8faff']},
+    arcane:{n:'🔮 奧術', acc:'#b46cff', frame:'linear-gradient(#b48cff,#5a2d9e 45%,#2a1250 60%,#8a5ad0)', over:['#5b2bb0','#b46cff','#e0a8ff','#8a40e0']},
+    neutral:{n:'💠 藍晶', acc:'#3fb8ff', frame:'linear-gradient(#c4ced6,#6b7985 45%,#303a43 60%,#98a5af)', over:['#1e8fd8','#5fd0ff','#1e8fd8']},
+    nature:{n:'🌿 自然', acc:'#5fe03a', frame:'linear-gradient(#8a6a3a,#4e3a1e 45%,#2a2010 60%,#6b5028)', over:['#2e9d2e','#8dff4a','#2e9d2e','#b6ff7a']},
+    chaos:{n:'🥀 混沌', acc:'#5aff4a', frame:'linear-gradient(#5a4a3a,#2a2018 45%,#120c08 60%,#3e3026)', over:['#1d8a2a','#6dff5a','#2a6a20','#9bff7a']},
+    frostfire:{n:'🧊 冰火', acc:'#ff8a3a', frame:'linear-gradient(#9fb6c9,#3c566e 45%,#16222e 60%,#6a8296)', over:['#ff4a1a','#ffd27a','#ffffff','#6ac0ff']},
+    thunder:{n:'⚡ 雷霆', acc:'#4aa8ff', frame:'linear-gradient(#7aa0c0,#2a4a68 45%,#10202e 60%,#4a7090)', over:['#1b78ff','#7fe0ff','#ffffff','#1b78ff']}
+  };
+  let fireStyle = lsGet('fireStyle', 'fire'); if(!FSTYLES[fireStyle]) fireStyle = 'fire';
+  let fireDemo = false;
+  function tongues(G, yEdge, dir, hMul, layers, colFn){
+    const {ctx, x0, xR, t, hBase} = G, step = 3.8;
+    for(let L = 0; L < layers; L++){
+      const sc = [1, 0.7, 0.42][L], al = [0.62, 0.8, 0.92][L], wh = [0, 0.22, 0.6][L];
+      ctx.globalCompositeOperation = L === 2 ? 'lighter' : 'source-over';
+      for(let x = x0 + (L * 1.7), k = 0; x <= xR; x += step, k++){
+        const col = colFn(x);
+        const n = 0.5 + 0.28 * Math.sin(k * 1.73 + t * 9.2 + L * 2.1 + dir) + 0.22 * Math.sin(k * 0.61 - t * 5.3 + L);
+        const front = Math.min(1, (xR - x) / 26), back = Math.min(1, 0.55 + (x - x0) / 18);
+        const h = hBase * hMul * sc * (0.35 + 1.0 * n) * (0.25 + 0.75 * front) * back;
+        if(h < 2) continue;
+        const w = step * 2.6 * (0.7 + 0.5 * sc), sway = Math.sin(t * 5 + k * 0.9) * w * 0.35, cx = x + Math.sin(k * 7.13) * 1.2;
+        const yTip = yEdge - dir * h, g = ctx.createLinearGradient(0, yEdge, 0, yTip);
+        g.addColorStop(0, rgba(mixW(col, wh + 0.12), al)); g.addColorStop(0.45, rgba(mixW(col, wh), al * 0.8)); g.addColorStop(1, rgba(col, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - w / 2, yEdge);
+        ctx.quadraticCurveTo(cx - w * 0.38, yEdge - dir * h * 0.55, cx + sway, yTip);
+        ctx.quadraticCurveTo(cx + w * 0.38, yEdge - dir * h * 0.55, cx + w / 2, yEdge);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  function spikes(G, yEdge, dir, hmax, col, step, seed, tip){
+    const {ctx, x0, xR, t} = G; tip = tip == null ? 0.7 : tip;
+    for(let x = x0, k = 0; x <= xR; x += step, k++){
+      const front = Math.min(1, (xR - x) / 20 + 0.2), h = hmax * (0.35 + 0.65 * rn(k + seed)) * front * (0.94 + 0.06 * Math.sin(t * 3 + k));
+      const w = step * (0.7 + 0.5 * rn(k * 3 + seed)), cx = x + (rn(k + 9 + seed) - 0.5) * step * 0.6, lean = (rn(k + 5 + seed) - 0.5) * step * 1.2;
+      const g = ctx.createLinearGradient(0, yEdge, 0, yEdge - dir * h);
+      g.addColorStop(0, rgba(mixW(col, 0.1), 0.95)); g.addColorStop(1, rgba(mixW(col, tip), 0.6));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - w / 2, yEdge); ctx.lineTo(cx + lean, yEdge - dir * h); ctx.lineTo(cx + w / 2, yEdge); ctx.closePath(); ctx.fill();
+    }
+  }
+  function spawn(G, o, rate, max){
+    if(G.dt && G.P.length < max && Math.random() < G.dt * rate) G.P.push(Object.assign({ life:0, max:1, vx:0, vy:0, g:0, r:1.5, kind:'dot', c:[255, 255, 255], rot:Math.random() * 6, spin:0 }, o));
+  }
+  function drawP(G){
+    const {ctx, P} = G, dt = G.dt || 0;
+    for(let i = P.length - 1; i >= 0; i--){
+      const q = P[i]; q.life += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; q.rot += q.spin * dt;
+      if(q.life > q.max || q.y > G.chh + 8 || q.y < -8){ P.splice(i, 1); continue; }
+      const a = 1 - q.life / q.max, a2 = Math.min(1, a * 3);
+      if(q.kind === 'dot'){ ctx.fillStyle = rgba(mixW(q.c, 0.4), a * 0.9); ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (0.6 + a), 0, 7); ctx.fill(); }
+      else if(q.kind === 'snow'){ ctx.fillStyle = `rgba(255,255,255,${a2 * 0.9})`; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); }
+      else if(q.kind === 'star'){
+        const s = q.r * 2.4 * (0.4 + 0.6 * Math.abs(Math.sin(q.life * 6 + q.rot))); ctx.fillStyle = rgba(mixW(q.c, 0.6), a * 0.95);
+        ctx.beginPath(); ctx.moveTo(q.x, q.y - s); ctx.quadraticCurveTo(q.x, q.y, q.x + s, q.y); ctx.quadraticCurveTo(q.x, q.y, q.x, q.y + s); ctx.quadraticCurveTo(q.x, q.y, q.x - s, q.y); ctx.quadraticCurveTo(q.x, q.y, q.x, q.y - s); ctx.fill();
+      } else {
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillStyle = rgba(q.c, a2);
+        if(q.kind === 'leaf'){ ctx.beginPath(); ctx.ellipse(0, 0, q.r * 2.4, q.r * 1.2, 0, 0, 7); ctx.fill(); } else ctx.fillRect(-q.r, -q.r, q.r * 2, q.r * 2);
+        ctx.restore();
+      }
+    }
+  }
+  const vineLine = (G, yE, dir, amp, col, leaves) => {
+    const {ctx, x0, xR, t} = G, yAt = x => yE - dir * (2 + amp * Math.sin(x * 0.09 + t * 0.8));
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
+    for(let x = x0; x <= xR; x += 4){ const y = yAt(x); x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
+    if(!leaves) return;
+    for(let x = x0 + 6, k = 0; x <= xR; x += 12, k++){
+      const a = -dir * (0.9 + 0.4 * Math.sin(t * 1.5 + k)) + (k % 2 ? 0.8 : -0.8), y = yAt(x), gsh = 110 + rn(k) * 90;
+      ctx.fillStyle = `rgb(${40 + rn(k + 4) * 40 | 0},${gsh | 0},${30 + rn(k + 7) * 30 | 0})`;
+      ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * 6, y + Math.sin(a) * 6, 7, 3.2, a, 0, 7); ctx.fill();
+      if(rn(k + 11) > 0.9){ ctx.fillStyle = '#e8483a'; ctx.beginPath(); ctx.arc(x, y - dir * 3, 2.4, 0, 7); ctx.fill(); }
+    }
+  };
+  const FX = {
+    fire(G){ const {x0, x1, ft, fh, xR, ctx} = G, col = x => fireColorAt((x - x0) / (x1 - x0));
+      tongues(G, ft + 4, 1, 1, 3, col); tongues(G, ft + fh - 4, -1, 0.42, 2, col);
+      spawn(G, { x:x0 + Math.random() * (xR - x0), y:ft + 2, vx:(Math.random() - 0.5) * 14, vy:-(24 + Math.random() * 40), max:0.8 + Math.random() * 0.9, c:col(x0 + Math.random() * (xR - x0)) }, 22 * (0.4 + G.lit), 26); },
+    frostfire(G){ const {ft, fh, xR, x0, ctx} = G, col = () => [255, 128 + 40 * Math.random() * 0, 30];
+      tongues(G, ft + 4, 1, 0.9, 3, () => [255, 120, 28]); tongues(G, ft + fh - 4, -1, 0.5, 2, () => [255, 110, 24]);
+      spikes(G, ft + 2, 1, 36, [170, 220, 255], 8, 2); spikes(G, ft + fh - 2, -1, 26, [170, 220, 255], 9, 5);
+      spawn(G, { x:x0 + Math.random() * (xR - x0), y:ft, vx:(Math.random() - 0.5) * 12, vy:-(20 + Math.random() * 36), max:0.9, c:[255, 150, 60] }, 14, 18); },
+    holy(G){ const {ctx, ft, fh, x0, x1, xR, t} = G, fb = ft + fh;
+      ctx.globalCompositeOperation = 'lighter';
+      for(const yy of [ft - 3, fb + 3]){ const g = ctx.createLinearGradient(0, yy, 0, yy + (yy < ft ? -16 : 16)); g.addColorStop(0, 'rgba(255,225,120,.55)'); g.addColorStop(1, 'rgba(255,225,120,0)'); ctx.fillStyle = g; ctx.fillRect(x0, Math.min(yy, yy + (yy < ft ? -16 : 16)), xR - x0, 16); }
+      for(let i = 0; i < 6; i++){ const x = x0 + (i + 0.5) * (x1 - x0) / 6; if(x > xR) break; for(const yy of [ft - 2, fb + 2]){ const r = 9 + 2 * Math.sin(t * 2.4 + i), g = ctx.createRadialGradient(x, yy, 0, x, yy, r); g.addColorStop(0, 'rgba(255,255,235,1)'); g.addColorStop(0.4, 'rgba(255,214,90,.8)'); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, yy, r, 0, 7); ctx.fill(); } }
+      ctx.globalCompositeOperation = 'source-over';
+      spawn(G, { kind:'star', x:x0 + Math.random() * (xR - x0), y:ft - Math.random() * 6, vx:(Math.random() - 0.5) * 8, vy:-(8 + Math.random() * 18), max:1.1 + Math.random(), r:1.6, c:[255, 220, 110] }, 18, 22); },
+    earth(G){ const {ctx, ft, fh, x0, xR, t} = G, fb = ft + fh;
+      vineLine(G, ft + 1, 1, 2, 'rgba(92,58,26,.95)', false); vineLine(G, fb - 1, -1, 2, 'rgba(76,46,20,.95)', false);
+      for(const [yE, dir, sz] of [[ft, 1, 1], [fb, -1, 0.7]]) for(let x = x0, k = 0; x <= xR; x += 10, k++){
+        const r = (4 + rn(k + dir) * 6) * sz, y = yE - dir * (r * 0.4 + Math.sin(t * 1.3 + k) * 0.6), sh = 90 + rn(k + 2) * 60 | 0, g = ctx.createLinearGradient(0, y - r, 0, y + r);
+        g.addColorStop(0, `rgb(${sh + 50},${sh + 45},${sh + 40})`); g.addColorStop(1, `rgb(${sh - 30},${sh - 32},${sh - 34})`); ctx.fillStyle = g; ctx.beginPath();
+        for(let j = 0; j < 6; j++){ const a = j / 6 * 6.283 + rn(k + j) * 0.5, rr = r * (0.7 + rn(k * 5 + j) * 0.5); j ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.8) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.8); } ctx.closePath(); ctx.fill();
+      }
+      spawn(G, { kind:'rock', x:x0 + Math.random() * (xR - x0), y:fb + 3, vx:(Math.random() - 0.5) * 6, vy:6, g:70, max:0.9, r:1.4 + Math.random() * 1.2, c:[120, 108, 96], spin:3 }, 7, 8); },
+    frost(G){ const {ctx, ft, fh, x0, xR} = G, fb = ft + fh;
+      spikes(G, ft + 2, 1, 26, [150, 215, 250], 6, 1, 0.85); spikes(G, fb - 2, -1, 30, [150, 215, 250], 9, 7, 0.85);
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; for(let x = x0, k = 0; x <= xR; x += 3, k++){ ctx.beginPath(); ctx.arc(x, ft - rn(k) * 7, 0.9 + rn(k + 1), 0, 7); ctx.fill(); }
+      spawn(G, { kind:'snow', x:x0 + Math.random() * (xR - x0), y:ft - 20 * Math.random(), vx:(Math.random() - 0.5) * 8, vy:10 + Math.random() * 14, max:2.2, r:1 + Math.random() * 1.2 }, 12, 22); },
+    arcane(G){ const {ctx, ft, fh, x0, x1, xR, t, lit} = G, fb = ft + fh, cx = (x0 + x1) / 2, cy = ft - 22, R = 20;
+      spikes(G, ft + 1, 1, 15, [120, 56, 200], 7, 3, 0.45); spikes(G, fb - 1, -1, 9, [120, 56, 200], 8, 9, 0.45);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, lit * 4); ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(236,216,255,.95)'; ctx.shadowColor = '#c58cff'; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, R - 5, 0, 7); ctx.stroke();
+      for(let i = 0; i < 12; i++){ const a = i / 12 * 6.283 + t * 0.6; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (R - 5), cy + Math.sin(a) * (R - 5)); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke(); }
+      ctx.beginPath(); for(let i = 0; i < 8; i++){ const a = -t * 0.8 + (i * 3 % 8) / 8 * 6.283, x = cx + Math.cos(a) * (R - 7), y = cy + Math.sin(a) * (R - 7); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); ctx.stroke(); ctx.restore();
+      spawn(G, { x:x0 + Math.random() * (xR - x0), y:ft, vx:(Math.random() - 0.5) * 10, vy:-(10 + Math.random() * 24), max:1.2, c:[190, 120, 255], r:1.6 }, 16, 22); },
+    neutral(G){ const {ctx, ft, fh, x0, xR} = G, fb = ft + fh;
+      ctx.globalCompositeOperation = 'lighter';
+      for(const [yy, d] of [[ft, -1], [fb, 1]]){ const g = ctx.createLinearGradient(0, yy, 0, yy + d * 14); g.addColorStop(0, 'rgba(70,190,255,.5)'); g.addColorStop(1, 'rgba(70,190,255,0)'); ctx.fillStyle = g; ctx.fillRect(x0, Math.min(yy, yy + d * 14), xR - x0, 14); }
+      ctx.globalCompositeOperation = 'source-over';
+      spawn(G, { kind:'star', x:x0 + Math.random() * (xR - x0), y:ft + Math.random() * fh, vx:0, vy:-6, max:1.2, r:1.2, c:[90, 210, 255] }, 14, 16); },
+    nature(G){ const {ctx, ft, fh, x0, xR} = G, fb = ft + fh;
+      vineLine(G, ft + 1, 1, 3, 'rgba(78,52,24,.95)', true); vineLine(G, fb - 1, -1, 3, 'rgba(66,44,20,.95)', true);
+      spawn(G, { kind:'leaf', x:x0 + Math.random() * (xR - x0), y:ft - 14 * Math.random(), vx:(Math.random() - 0.3) * 14, vy:8 + Math.random() * 10, g:2, max:2.6, r:2 + Math.random() * 1.2, c:[60 + Math.random() * 60, 150 + Math.random() * 80, 40], spin:2 }, 9, 12); },
+    chaos(G){ const {ctx, ft, fh, x0, xR} = G, fb = ft + fh;
+      spikes(G, ft + 2, 1, 30, [34, 26, 20], 9, 4, 0.15); spikes(G, fb - 2, -1, 24, [34, 26, 20], 10, 8, 0.15);
+      ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, ft, 0, ft - 16); g.addColorStop(0, 'rgba(90,255,70,.4)'); g.addColorStop(1, 'rgba(90,255,70,0)'); ctx.fillStyle = g; ctx.fillRect(x0, ft - 16, xR - x0, 16); ctx.globalCompositeOperation = 'source-over';
+      spawn(G, { x:x0 + Math.random() * (xR - x0), y:ft, vx:(Math.random() - 0.5) * 14, vy:-(10 + Math.random() * 26), max:1.3, c:[90, 255, 70], r:1.8 }, 16, 22); },
+    thunder(G){ const {ctx, ft, fh, x0, xR, t, lit, cv} = G, fb = ft + fh;
+      if(cv._bt == null || t - cv._bt > 0.1 || t < cv._bt){
+        cv._bt = t; cv._bolts = []; const n = 2 + Math.round(lit * 3);
+        for(let b = 0; b < n; b++){ const up = Math.random() < 0.6, xs = x0 + Math.random() * (xR - x0), ya = up ? ft - 36 : fb + 26, yb = up ? ft + 2 : fb - 2, pts = [];
+          for(let i = 0; i <= 6; i++) pts.push([i === 6 ? xs + (Math.random() - 0.5) * 6 : xs + (Math.random() - 0.5) * 22, ya + (yb - ya) * i / 6]);
+          cv._bolts.push(pts); }
+      }
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+      for(const pts of cv._bolts){ for(const [w, c] of [[6, 'rgba(70,150,255,.35)'], [2, 'rgba(255,255,255,.95)']]){ ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); } }
+      ctx.globalCompositeOperation = 'source-over'; }
+  };
   function drawFire(cv, t, dt){
     const fx = cv.parentElement, fr = fx.querySelector('.xp-frame'); if(!fr) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), cw = cv.clientWidth, chh = cv.clientHeight;
@@ -2109,45 +2245,10 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
     if(cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(chh * dpr)){ cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr); }
     const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, chh);
     const over = parseFloat(cv.dataset.over) || 0, lit = Math.min(1, over / 100), lvl = Math.min(10, Math.ceil(over / 10));
-    const offX = 8, offY = 44;                                  // 畫布相對於 .xp-fx 的位移（CSS 對應）
-    const fl = fr.offsetLeft + offX, ft = fr.offsetTop + offY, fw = fr.offsetWidth, fh = fr.offsetHeight;
+    const ft = fr.offsetTop + 44, fh = fr.offsetHeight, fl = fr.offsetLeft + 8, fw = fr.offsetWidth;
     const x0 = fl + 12, x1 = fl + fw - 12, xR = x0 + (x1 - x0) * Math.max(0.02, lit);
-    const hBase = 24 + 28 * (lvl / 10);                         // 越高階火焰越高
-    const tongues = (yEdge, dir, hMul, layers) => {
-      const step = 3.8;
-      for(let L = 0; L < layers; L++){
-        const sc = [1, 0.7, 0.42][L], al = [0.62, 0.8, 0.92][L], wh = [0, 0.22, 0.6][L];
-        ctx.globalCompositeOperation = L === 2 ? 'lighter' : 'source-over';
-        for(let x = x0 + (L * 1.7), k = 0; x <= xR; x += step, k++){
-          const frac = (x - x0) / (x1 - x0), col = fireColorAt(frac);
-          const n = 0.5 + 0.28 * Math.sin(k * 1.73 + t * 9.2 + L * 2.1 + dir) + 0.22 * Math.sin(k * 0.61 - t * 5.3 + L);
-          const front = Math.min(1, (xR - x) / 26), back = Math.min(1, 0.55 + (x - x0) / 18);
-          const h = hBase * hMul * sc * (0.35 + 1.0 * n) * (0.25 + 0.75 * front) * back;
-          if(h < 2) continue;
-          const w = step * 2.6 * (0.7 + 0.5 * sc), sway = Math.sin(t * 5 + k * 0.9) * w * 0.35, cx = x + Math.sin(k * 7.13) * 1.2;
-          const yTip = yEdge - dir * h, g = ctx.createLinearGradient(0, yEdge, 0, yTip);
-          g.addColorStop(0, rgba(mixW(col, wh + 0.12), al));
-          g.addColorStop(0.45, rgba(mixW(col, wh), al * 0.8));
-          g.addColorStop(1, rgba(col, 0));
-          ctx.fillStyle = g; ctx.beginPath();
-          ctx.moveTo(cx - w / 2, yEdge);
-          ctx.quadraticCurveTo(cx - w * 0.38, yEdge - dir * h * 0.55, cx + sway, yTip);
-          ctx.quadraticCurveTo(cx + w * 0.38, yEdge - dir * h * 0.55, cx + w / 2, yEdge);
-          ctx.closePath(); ctx.fill();
-        }
-      }
-    };
-    tongues(ft + 4, 1, 1, 3);                                   // 上緣：主火焰
-    tongues(ft + fh - 4, -1, 0.42, 2);                          // 下緣：較矮的火焰
-    // 火星
-    const P = cv._p || (cv._p = []);
-    if(dt && P.length < 26 && Math.random() < dt * 22 * (0.4 + lit)){ const x = x0 + Math.random() * (xR - x0); P.push({ x, y:ft + 2, vx:(Math.random() - 0.5) * 14, vy:-(24 + Math.random() * 40), life:0, max:0.8 + Math.random() * 0.9, c:fireColorAt((x - x0) / (x1 - x0)) }); }
-    for(let i = P.length - 1; i >= 0; i--){
-      const q = P[i]; q.life += dt || 0; q.x += q.vx * (dt || 0); q.y += q.vy * (dt || 0); q.vy *= 0.985;
-      if(q.life > q.max){ P.splice(i, 1); continue; }
-      const a = 1 - q.life / q.max; ctx.fillStyle = rgba(mixW(q.c, 0.5), a * 0.9); ctx.beginPath(); ctx.arc(q.x, q.y, 1.2 + a * 1.2, 0, 7); ctx.fill();
-    }
-    ctx.globalCompositeOperation = 'source-over';
+    const G = { cv, ctx, t, dt:dt || 0, x0, x1, xR, ft, fh, lit, lvl, chh, hBase:24 + 28 * (lvl / 10), P:cv._p || (cv._p = []) };
+    (FX[cv.dataset.fs] || FX.fire)(G); drawP(G);
   }
   let fxRaf = 0, fxLast = 0;
   const fxReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2171,21 +2272,28 @@ body.priv .paynote{filter:blur(5px);} body.priv .paynote:focus{filter:none;}
     const track = `<div class="xp-track"><div class="xp-fill" style="width:${pct}%"></div>@@OVER@@<i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><b class="xp-pct">${shown}%</b></div>`;
     if(raw > 100){
       const over = Math.min(100, raw - 100), lvl = Math.min(10, Math.ceil((raw - 100) / 10)), n = Math.max(0.0001, over / 10);
-      const nm = lvl <= 2 ? '紅焰' : lvl <= 4 ? '橙焰' : lvl === 5 ? '黃焰' : lvl === 6 ? '白熱' : lvl <= 8 ? '藍焰' : '紫焰';
-      headL = `🔥 ON FIRE！${nm} Lv.${lvl}${raw - 100 >= 100 ? ' MAX' : ''}`;
-      cls = ' fire'; sty = ` style="--fcur:${FIRE_COL[lvl - 1][0]};"`;
+      const fs = FSTYLES[fireStyle];
+      cls = ' fire'; sty = ` style="--fcur:${fireStyle === 'fire' ? FIRE_COL[lvl - 1][0] : fs.acc}; --ff:${fs.frame};"`;
       const stops = []; for(let k = 0; k < lvl; k++) stops.push(`${FIRE_COL[k][0]} ${Math.min(100, (k + 0.5) / n * 100).toFixed(1)}%`);
       if(stops.length === 1) stops.push(stops[0]);
-      const overEl = `<div class="xp-over" style="width:${over}%; background:linear-gradient(90deg,${stops.join(',')});"></div>`;
-      body = `<div class="xp-fx"><canvas class="xp-cv" data-over="${(raw - 100).toFixed(2)}"></canvas><div class="xp-frame"><span class="cap l"></span><span class="cap r"></span>${track.replace('@@OVER@@', overEl)}</div></div>`;
+      const overEl = `<div class="xp-over" style="width:${over}%; background:linear-gradient(90deg,${(fireStyle === 'fire' ? stops : FSTYLES[fireStyle].over).join(',')});"></div>`;
+      body = `<div class="xp-fx"><canvas class="xp-cv" data-fs="${fireStyle}" data-over="${(raw - 100).toFixed(2)}"></canvas><div class="xp-frame"><span class="cap l"></span><span class="cap r"></span>${track.replace('@@OVER@@', overEl)}</div></div>`;
     } else body = track.replace('@@OVER@@', '');
     return `<div class="xp ${st[0]}${cls}"${sty}><div class="xp-head"><span>${headL}</span><span>${raw >= 100 ? '超過 ' + Math.floor(raw - 100) + '%' : '還差 ' + (100 - shown) + '%'}</span></div>${body}</div>`;
   }
+  $('#fireStyleRow').addEventListener('click', e => {
+    const b = e.target.closest('[data-fs]'), d = e.target.closest('[data-fdemo]');
+    if(b){ fireStyle = b.dataset.fs; lsSet('fireStyle', fireStyle); }
+    else if(d) fireDemo = !fireDemo; else return;
+    renderGoalCard();
+  });
   function renderGoalCard(){
     const card = $('#goalCard'), t = todayStr();
     const cl = state.clinics.filter(c => hasGoals(c) && (currentClinicFilter === 'all' || c.id === currentClinicFilter));
     if(!cl.length){ card.style.display = 'none'; return; }
     card.style.display = '';
+    $('#fireStyleRow').innerHTML = '<span class="hint" style="align-self:center;">超標特效</span>' + Object.keys(FSTYLES).map(k => `<button type="button" class="chip ${k === fireStyle ? 'active' : ''}" data-fs="${k}">${FSTYLES[k].n}</button>`).join('') + `<button type="button" class="chip ${fireDemo ? 'active' : ''}" data-fdemo="1">👁 預覽</button>`;
+    $('#fireDemo').innerHTML = fireDemo ? `<div style="margin:0 0 10px;">${xpBar(175, 100)}</div>` : '';
     $('#goalMetric').innerHTML = [['all','全部'],['ins','健保'],['cash','自費']].map(([k, l]) => `<button type="button" class="chip ${k === goalMetric ? 'active' : ''}" data-gm="${k}">${l}</button>`).join('');
     $('#goalBody').innerHTML = cl.map(c => {
       const p = progressFor(c.id, t, goalMetric);
