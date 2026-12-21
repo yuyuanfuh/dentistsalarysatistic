@@ -661,11 +661,11 @@ details.filt>*:last-child{margin-bottom:10px;}
 .xp.s4 .xp-head span:first-child{color:#b07a00;}
 @media (prefers-reduced-motion:reduce){.xp-fill::after,.xp.s4 .xp-fill{animation:none;}}
 /* v5.5 超標燃燒：金屬框光條＋沿光條燃燒的火焰（畫布），顏色紅→藍→紫 */
-.xp.fire{margin:10px -6px 4px; padding:12px 14px 20px; border-radius:16px; background:radial-gradient(110% 130% at 50% 108%, color-mix(in srgb, var(--fcur) 34%, transparent), transparent 62%), linear-gradient(#1c1512,#0e0a09); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 3px 12px rgba(0,0,0,.28); transition:background .6s;}
+.xp.fire{margin:10px -6px 4px; padding:0 6px 10px; background:none; box-shadow:none;}
 .xp.fire .xp-head{margin-bottom:0;}
-.xp.fire .xp-head span:first-child{background:rgba(0,0,0,.45); color:var(--fcur); padding:2px 11px; border-radius:999px; text-shadow:0 0 8px var(--fcur); letter-spacing:.6px; border:1px solid color-mix(in srgb, var(--fcur) 55%, transparent);}
-.xp.fire .xp-head span:last-child{color:#e9d9c6;}
-.xp-fx{position:relative; margin:44px 0 14px; filter:drop-shadow(0 0 7px var(--fcur));}
+.xp.fire .xp-head span:first-child{display:none;}
+.xp.fire .xp-head{justify-content:flex-end;}
+.xp-fx{position:relative; margin:40px 0 12px; filter:drop-shadow(0 0 7px var(--fcur));}
 .xp-cv{position:absolute; left:-8px; right:-8px; top:-44px; height:calc(100% + 44px + 18px); width:calc(100% + 16px); pointer-events:none; z-index:0;}
 .xp-frame{position:relative; z-index:1; padding:5px 14px; background:linear-gradient(#9aa7b2,#4a555e 40%,#1c2227 60%,#6b7782); clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);}
 .xp-frame .xp-track{border-radius:5px; border:1px solid #0b0f12; height:26px; animation:none; box-shadow:inset 0 3px 7px rgba(0,0,0,.65);}
